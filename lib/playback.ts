@@ -115,3 +115,60 @@ export function bestAtGeneration(changes: BestChange[], generation: number): Api
   }
   return found >= 0 ? changes[found].apiaries : [];
 }
+
+/** What the map shows after a run (D50): the generation being played or a best solution (0-based). */
+export type SolutionView = "generation" | number;
+export type MapLayer = "zones" | "heat";
+
+export interface PlayerState {
+  playback: PlaybackState;
+  view: SolutionView;
+  /** The heat layer only exists for best solutions (D51). */
+  layer: MapLayer;
+}
+
+export type PlayerAction =
+  | PlaybackAction
+  | { type: "view"; view: SolutionView }
+  | { type: "layer"; layer: MapLayer };
+
+export const initialPlayer: PlayerState = {
+  playback: initialPlayback,
+  view: "generation",
+  layer: "zones",
+};
+
+/**
+ * Playback plus the selected view (D50): finishing the playback selects «Mejor 1»;
+ * playing, stepping, seeking or loading go back to «Gen. g» with the zone layer.
+ */
+export function playerReducer(state: PlayerState, action: PlayerAction): PlayerState {
+  switch (action.type) {
+    case "view":
+      return {
+        ...state,
+        view: action.view,
+        layer: action.view === "generation" ? "zones" : state.layer,
+      };
+    case "layer":
+      return state.view === "generation" ? state : { ...state, layer: action.layer };
+    default: {
+      const playback = playbackReducer(state.playback, action);
+      const finished =
+        action.type === "tick" &&
+        state.playback.playing &&
+        !playback.playing &&
+        playback.index === playback.last;
+      if (finished) return { playback, view: 0, layer: state.layer };
+
+      const backToGeneration =
+        action.type === "load" ||
+        action.type === "step" ||
+        action.type === "seek" ||
+        (playback.playing && !state.playback.playing);
+      return backToGeneration
+        ? { playback, view: "generation", layer: "zones" }
+        : { ...state, playback };
+    }
+  }
+}

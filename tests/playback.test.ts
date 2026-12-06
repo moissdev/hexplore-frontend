@@ -4,10 +4,14 @@ import {
   BASE_RATE,
   bestAtGeneration,
   initialPlayback,
+  initialPlayer,
   MAX_FRAME_MS,
   playbackReducer,
+  playerReducer,
   type PlaybackAction,
   type PlaybackState,
+  type PlayerAction,
+  type PlayerState,
 } from "@/lib/playback";
 import type { BestChange, RunResponse } from "@/lib/types";
 
@@ -108,5 +112,62 @@ describe("bestAtGeneration (D44)", () => {
         .find((change) => change.generation <= generation);
       expect(bestAtGeneration(history.best_changes, generation)).toBe(expected?.apiaries);
     }
+  });
+});
+
+describe("playerReducer (D50, D51)", () => {
+  function player(...actions: PlayerAction[]): PlayerState {
+    return actions.reduce(playerReducer, initialPlayer);
+  }
+
+  it("selects «Mejor 1» when the playback reaches the end", () => {
+    const state = player(
+      { type: "load", entries: 5 },
+      { type: "tick", elapsedMs: 100 },
+      { type: "tick", elapsedMs: 200 },
+    );
+    expect(state.playback).toMatchObject({ index: 4, playing: false });
+    expect(state.view).toBe(0);
+  });
+
+  it("keeps «Gen. g» when paused halfway", () => {
+    const state = player({ type: "load", entries: 201 }, { type: "tick", elapsedMs: 100 }, {
+      type: "pause",
+    });
+    expect(state.view).toBe("generation");
+  });
+
+  it("goes back to «Gen. g» and zones on play, step, seek and load", () => {
+    const onBest = player(
+      { type: "load", entries: 5 },
+      { type: "tick", elapsedMs: 250 },
+      { type: "view", view: 2 },
+      { type: "layer", layer: "heat" },
+    );
+    expect(onBest).toMatchObject({ view: 2, layer: "heat" });
+    for (const action of [
+      { type: "play" },
+      { type: "toggle" },
+      { type: "step", delta: -1 },
+      { type: "seek", index: 1 },
+      { type: "load", entries: 9 },
+    ] as PlayerAction[]) {
+      expect(playerReducer(onBest, action)).toMatchObject({ view: "generation", layer: "zones" });
+    }
+  });
+
+  it("keeps the view on speed changes and pauses", () => {
+    const onBest = player({ type: "load", entries: 5, autoplay: false }, { type: "view", view: 1 });
+    expect(playerReducer(onBest, { type: "speed", speed: 4 }).view).toBe(1);
+    expect(playerReducer(onBest, { type: "pause" }).view).toBe(1);
+  });
+
+  it("only allows the heat layer on a best solution", () => {
+    expect(player({ type: "layer", layer: "heat" }).layer).toBe("zones");
+    expect(player({ type: "view", view: 0 }, { type: "layer", layer: "heat" }).layer).toBe("heat");
+    expect(
+      player({ type: "view", view: 0 }, { type: "layer", layer: "heat" }, { type: "view", view: "generation" })
+        .layer,
+    ).toBe("zones");
   });
 });
