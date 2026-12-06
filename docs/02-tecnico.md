@@ -5,7 +5,7 @@
 > - Todas las constantes numéricas viven en `hexplore_engine/config.py` (repositorio `hexplore-backend`) y deben coincidir con la sección 4 de este documento.
 > - Lo marcado como **[DECIDIR]** aún no está resuelto: pregunta antes de implementarlo.
 
-**Versión del documento:** 1.14 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
+**Versión del documento:** 1.15 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
 
 ---
 
@@ -108,7 +108,7 @@ hexplore-frontend/
 ├── app/ (layout.tsx, page.tsx, globals.css, fonts/)
 ├── components/                    # Ver sección 10.2
 ├── lib/ (api.ts, types.ts, decode.ts, palette.ts, labels.ts, playback.ts,
-│         seed.ts, raster.ts, format.ts, chart.ts)   # Lógica pura, probada sin DOM (D38, D47)
+│         seed.ts, raster.ts, format.ts, chart.ts, heat.ts, results.ts)   # Lógica pura (D38, D47)
 └── tests/
 ```
 
@@ -453,11 +453,11 @@ Se ejecuta **localmente**. Semillas de mapa 1001–1010; 30 corridas por método
 1. Al cargar: `GET /api/parameters` (guarda `engine_version` para el parámetro `v`) y una semilla aleatoria en 0–999 999, sorteada en el cliente (D34); su mapa se genera automáticamente (D33).
 2. **Generar mapa:** `GET /api/map` → dibuja zonas en el canvas. El campo de semilla acepta todo el dominio `[0, 2^31 − 1]` y se valida antes de pedir el mapa.
 3. **Ejecutar algoritmo:** `GET /api/run` con la semilla del mapa visible (D41) → indicador de carga con contador de segundos, «Cancelar» y límite de 60 s en el cliente (D42) → reproducción animada desde la generación 0, a 20 generaciones/s en 1× (D43). Generar otro mapa descarta la corrida.
-4. Pestañas *Mejor 1/2/3* y capas *Zonas / Calor de pecoreo* una vez terminada (o pausada) la reproducción.
+4. Pestañas «Gen. *g*» + *Mejor 1/2/3* y capas *Zonas / Calor de pecoreo* una vez terminada (o pausada) la reproducción. Al terminar se selecciona *Mejor 1*; al pausar a mitad, sigue «Gen. *g*»; «Reproducir» vuelve a «Gen. *g*». La capa de calor solo existe para *Mejor 1/2/3* (D50, D51).
 
 ### 10.2 Componentes
 
-`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura: los 7 de `visible` con etiqueta, valor y texto de ayuda visible, D37) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km; canvas de 200 × 200 px escalado con `image-rendering: pixelated` y SVG con `viewBox` en metros, D35) · `MapLegend` (zonas con color, etiqueta y % del mapa, D36) · `SolutionTabs` · `ResultsPanel` (indicadores + `ApiaryTable`) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación; eje Y según los datos, no [0, 1]; segunda gráfica con la proporción de factibles, D45) · `PlaybackControls` (reproducir/pausar, avanzar/retroceder una generación, barra de generación, velocidad 1×/2×/4×) · `ApiaryMarkers` (mejor vigente en la generación actual, con área ∝ colmenas y círculo de radio `lambda_km`, D44) · `EvolutionPanel` (espera, error, gráficas, controles y resumen de la corrida). Desde 1280 px, tres columnas: configuración, mapa y evolución (D46).
+`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura: los 7 de `visible` con etiqueta, valor y texto de ayuda visible, D37) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km; canvas de 200 × 200 px escalado con `image-rendering: pixelated` y SVG con `viewBox` en metros, D35) · `MapLegend` (zonas con color, etiqueta y % del mapa, D36) · `SolutionTabs` (Gen. *g* + Mejor 1/2/3, D50) · `ResultsPanel` (indicadores + `ApiaryTable`; bajo el mapa, D52) · `HeatLegend` (barra de la rampa de calor, D51) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación; eje Y según los datos, no [0, 1]; segunda gráfica con la proporción de factibles, D45) · `PlaybackControls` (reproducir/pausar, avanzar/retroceder una generación, barra de generación, velocidad 1×/2×/4×) · `ApiaryMarkers` (mejor vigente en la generación actual, con área ∝ colmenas y círculo de radio `lambda_km`, D44) · `EvolutionPanel` (espera, error, gráficas, controles y resumen de la corrida). Desde 1280 px, tres columnas: configuración, mapa y evolución (D46).
 
 ### 10.3 Paleta y tipografía
 
@@ -471,6 +471,7 @@ Se ejecuta **localmente**. Semillas de mapa 1001–1010; 30 corridas por método
 | Marcador de apiario | `#F2B544` sobre `#1F1D18` |
 
 Zonas (código → color): 0 `#2F6B3A` · 1 `#7E9B4E` · 2 `#C9D88A` · 3 `#E0913A` · 4 `#E9DFB8` · 5 `#9A968C` · 6 `#5B9BD5` · 7 `#4A4740`.
+Calor de pecoreo (D51): rampa sobre el valor cuantizado de `heatmap` — 0 `#F7F5EF` (sin demanda) · 128 `#F2B544` (demanda = floración) · 192 `#B45309` · 255 `#5C2604` (≥ 2, saturada), con interpolación lineal entre paradas; encima, las celdas finas de zona urbana, agua y camino conservan su color de zona.
 Tipografía: Inter (texto) y Space Grotesk (títulos y cifras), con `next/font/local` y los archivos `.woff2` variables (subconjunto latino, licencia OFL) versionados en `app/fonts/` (D27).
 
 Fuente única de los colores (D30): los de la interfaz son *tokens* de Tailwind en `@theme` de `app/globals.css` (`bg`, `panel`, `border`, `ink`, `ink-muted`, `accent`, `accent-dark`, `marker`, `marker-ink`); los de zonas y del marcador, para canvas y SVG, viven en `lib/palette.ts`.
@@ -489,6 +490,23 @@ Fuente única de los colores (D30): los de la interfaz son *tokens* de Tailwind 
 | `r_km` | Distancia máxima de pecoreo (km) | Más allá, no se cuenta aporte |
 
 Zonas: Vegetación nativa · Matorral · Cultivo de bajo insumo · Agricultura intensiva · Pastizal · Zona urbana · Agua · Camino.
+
+Indicadores de la solución (D54; precisión al mostrar según D53: aptitud y violación con 4 decimales, MXN sin decimales, kg con 1 decimal, fracciones en % con 1 decimal, distancias y posición en km con 1 decimal):
+
+| Clave | Etiqueta | Texto de ayuda |
+|---|---|---|
+| `fitness` | Aptitud | Sin tope en 1 (D22) |
+| `feasible` / `violation` | Factible | Sí / No (violación) |
+| `net_profit_mxn` | Beneficio neto (MXN/temporada) | Venta de miel menos costos de colmenas y apiarios |
+| `honey_kg` | Miel total (kg) | Por temporada |
+| `active_apiaries` | Apiarios activos | |
+| `total_hives` | Colmenas | |
+| `exposure` | Exposición | Miel de zonas con agroquímicos |
+| `access_distance_m` | Distancia de acceso | Promedio al camino más cercano |
+| `competition` | Competencia | Sobrecarga en celdas compartidas por 2 o más apiarios |
+| `overload` | Sobrecarga | Límite: `s_max` de `/api/parameters` |
+
+Columnas de `ApiaryTable`: Apiario · Posición (km, bajo el ID para que la tabla quepa sin desplazamiento) · Colmenas · Miel (kg) · Exposición · Distancia a camino · Miel compartida (proviene de celdas con 2 o más apiarios). En el mapa, cada apiario de la solución elegida lleva su ID (D55).
 
 ### 10.5 Accesibilidad y estilo
 
@@ -562,3 +580,9 @@ Contraste ≥ 4.5:1 en texto; botones reales (`<button>`), objetivos táctiles �
 | D47 | `playback.ts` y `chart.ts` como lógica pura | Probadas sin DOM |
 | D48 | *Fixture* `run-4821.json` | Mismo método que D40 |
 | D49 | jsdom sigue diferido | Sin dependencias nuevas |
+| D50 | Pestañas «Gen. *g*» + Mejor 1/2/3 | Pausar a mitad no salta a la solución final |
+| D51 | Rampa de calor en tonos de miel + urbana, agua y caminos encima | Se lee como intensidad sin confundirse con el agua; conserva la referencia del mapa |
+| D52 | `ResultsPanel` bajo el mapa | La tabla necesita ancho; la evolución sigue visible a un lado |
+| D53 | Precisión al mostrar | Cifras legibles; el API conserva la precisión de D23 |
+| D54 | Etiquetas de indicadores y tabla | Faltaban en §10.4 |
+| D55 | IDs de apiario en el mapa | Relaciona la tabla con el mapa |

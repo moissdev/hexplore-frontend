@@ -326,3 +326,45 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: autorizar `jsdom` y `@testing-library/react`.
 - Impacto: ninguno en dependencias.
 - Aprobada por: Moisés.
+
+## D50 · 2026-12-06 · Pestañas de la solución mostrada
+- Contexto: §10.1 pedía pestañas *Mejor 1/2/3* al terminar o pausar la reproducción; al pausar a mitad, el mapa saltaría a la solución final y se perdería la generación que se explica.
+- Decisión: pestañas «Gen. *g*» (mejor vigente de la generación actual) + *Mejor 1/2/3*, visibles cuando la reproducción está en pausa o terminada. Al terminar se selecciona *Mejor 1*; al pausar a mitad sigue «Gen. *g*»; «Reproducir» vuelve a «Gen. *g*».
+- Alternativas: solo *Mejor 1/2/3*.
+- Impacto: `components/SolutionTabs.tsx`, `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 y §10.2 (v1.15).
+- Aprobada por: Moisés.
+
+## D51 · 2026-12-06 · Capa de calor de pecoreo
+- Contexto: §10.3 no definía colores para el mapa de calor; `scale_max` = 2.0 y 128 ≈ intensidad 1 (D23, issue moissdev/hexplore-frontend#1).
+- Decisión: interruptor «Zonas / Calor de pecoreo», activo solo con *Mejor 1/2/3*. Rampa en tonos de miel con interpolación lineal: 0 `#F7F5EF` (sin demanda), 128 `#F2B544` (demanda = floración), 192 `#B45309`, 255 `#5C2604` (≥ 2, saturada). La rejilla de 100 × 100 se dibuja sobre la fina de 200 × 200 (2 × 2 celdas finas por celda) y las celdas finas de zona urbana, agua y camino conservan su color de zona. Leyenda con barra de degradado.
+- Alternativas: escala divergente azul–rojo (el azul se confunde con el agua).
+- Impacto: `lib/heat.ts`, `components/MapCanvas.tsx`, `components/HeatLegend.tsx`; `02-tecnico.md` §10.3 (v1.15).
+- Aprobada por: Moisés.
+
+## D52 · 2026-12-06 · Ubicación de `ResultsPanel`
+- Contexto: §10.2 no ubicaba el panel de resultados en la distribución de tres columnas (D46).
+- Decisión: bajo el mapa, en la columna central; en móvil, configuración → mapa → evolución → resultados.
+- Alternativas: dentro del panel de evolución.
+- Impacto: `components/HexploreApp.tsx`, `components/ResultsPanel.tsx`; `02-tecnico.md` §10.2 (v1.15).
+- Aprobada por: Moisés.
+
+## D53 · 2026-12-06 · Precisión al mostrar
+- Contexto: D23 fija la precisión del API; la interfaz no tenía regla propia.
+- Decisión: aptitud y violación con 4 decimales; MXN sin decimales; kg con 1 decimal; fracciones como porcentaje con 1 decimal; distancias y posición en km con 1 decimal.
+- Alternativas: mostrar la precisión exacta del API.
+- Impacto: `lib/results.ts`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
+
+## D54 · 2026-12-06 · Etiquetas de indicadores y de la tabla
+- Contexto: §10.4 no incluía las etiquetas de los indicadores ni de la ficha por apiario.
+- Decisión: tabla de etiquetas y textos de ayuda en `02-tecnico.md` §10.4 (Aptitud, Factible, Beneficio neto, Miel total, Apiarios activos, Colmenas, Exposición, Distancia de acceso, Competencia, Sobrecarga con su límite `s_max`) y columnas de `ApiaryTable` (Apiario, Posición, Colmenas, Miel, Exposición, Distancia a camino, Miel compartida).
+- Alternativas: otras redacciones.
+- Impacto: `lib/labels.ts`, `lib/results.ts`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
+
+## D55 · 2026-12-06 · IDs de apiario en el mapa
+- Contexto: la tabla identifica los apiarios por ID (D23), pero el mapa no.
+- Decisión: los marcadores de la solución elegida muestran su ID con un halo claro; la tabla sigue el orden de IDs del backend.
+- Alternativas: sin IDs en el mapa.
+- Impacto: `components/ApiaryMarkers.tsx`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
