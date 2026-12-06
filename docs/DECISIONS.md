@@ -396,3 +396,31 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: dejar el aviso.
 - Impacto: `vitest.config.mts`; `02-tecnico.md` §3.2 (v1.16).
 - Aprobada por: Moisés.
+
+## D60 · 2026-12-06 · Detalles de la evaluación experimental (C5.1)
+- Contexto: §5.8, §9 y `01-propuesta.md` §11 no definen cómo se detiene el AG en los experimentos, qué hacer con el límite de 25 s, cuántas veces corre la voraz (que es determinista), cómo se mide la «generación al 95 %», qué significa «supera» ni el formato de las salidas.
+- Decisión:
+  1. El AG conserva los criterios de paro de producción (200 generaciones o paciencia) más un tope de `EVAL_BUDGET` evaluaciones, con `ga_rng(seed, k)` y k = 0…29. Así se evalúa el algoritmo desplegado: usa a lo sumo ~19 700 evaluaciones, frente a las 30 000 de la búsqueda aleatoria.
+  2. En los experimentos, el AG corre sin el límite de 25 s: `run_ga` recibe `timeout_s` (por defecto `TIMEOUT_S`, sin cambio para la API) y el script pasa `None`, para que la carga de la máquina no corte corridas.
+  3. La heurística voraz es determinista: se ejecuta una vez por mapa y se reporta con n = 1 y desviación 0.
+  4. La búsqueda aleatoria usa `random_individual_genes` del AG con `baseline_rng(seed, k)` y conserva el mejor según Deb (en empate, el primero).
+  5. Generación al 95 % (solo AG): primera generación en la que el mejor es factible (`feasible_ratio > 0`) y `best ≥ 0.95 · best final`; vacía si el mejor final es infactible. Para las referencias, «—».
+  6. Criterio de éxito por mapa: el AG supera a la aleatoria si su media es mayor y la prueba de Mann–Whitney unilateral da p < 0.05 (`scipy.stats`, sin dependencias nuevas); iguala o supera a la voraz si su media es ≥ al valor de la voraz (también se reporta el % de corridas que la igualan o superan). Éxito global: aleatoria en todos los mapas y voraz en más de la mitad.
+  7. Media y desviación de la aptitud sobre todas las corridas, junto con el % de factibles; el resumen señala cualquier corrida infactible.
+  8. `results/experiments.csv`: una fila por corrida con `map_seed, method, run, feasible, violation, fitness, net_profit_mxn, honey_kg, active_apiaries, total_hives, exposure, access_distance_m, competition, overload, evaluations, generations_run, stop_reason, gen_95, elapsed_ms`; solo `elapsed_ms` varía entre ejecuciones.
+  9. Los resultados versionados se generan en el contenedor de Claude; `summary.md` registra la fecha, `ENGINE_VERSION`, la máquina y el tiempo total.
+  Además, los perfiles de pesos («análisis adicional» de `01-propuesta.md` §11) quedan fuera de C5.1, porque los documentos no definen sus valores; se tratarían en un checkpoint opcional (C5.2) con pesos aprobados; Moisés decidió omitirlo por ahora.
+- Alternativas: quitar paciencia y tope de generaciones para que el AG gaste las 30 000 evaluaciones; mantener los 25 s; desplazar al azar la submalla de la voraz en cada corrida; «evaluaciones hasta el 95 %» para los tres métodos; comparar solo medias; calcular la aptitud solo sobre corridas factibles; omitir `elapsed_ms`; incluir ya los perfiles de pesos.
+- Impacto: `hexplore_engine/ga.py` (parámetro `timeout_s`), `hexplore_engine/baselines.py`, `scripts/run_experiments.py`, `results/`; `02-tecnico.md` §5.6, §5.8, §9 y §13 (v1.17). `/api/run` no cambia (mismo JSON para 4821 y 1001) y `ENGINE_VERSION` sigue en 1.0.0.
+- Aprobada por: Moisés.
+
+## D61 · 2026-12-06 · Cierre de la versión 1.0.0 (C6.1)
+- Contexto: al abrir M6, `02-tecnico.md` conservaba estimaciones de diseño que ya no coincidían con lo medido (§5.4: ~0.16 ms por evaluación; §7: peor caso de `/api/run` estimado en ~8.6 s frente a 7.9–13.3 s medidos en producción). Además, C6.1 incluía README, reporte y material de presentación sin definir su formato.
+- Decisión:
+  1. `02-tecnico.md` v1.18: §5.4 con el costo medido (~0.15 ms con 4 apiarios y ~0.25 ms con 8) y §7 con los tiempos de producción, sin cambiar presupuestos, constantes ni código.
+  2. Si en el futuro se versionan fuentes o figuras del reporte, viven en `docs/` del backend (donde están los resultados) y el frontend las enlaza; no se crea un quinto documento sincronizado.
+  3. Al fusionar M6 en `main`, cada repositorio recibe la etiqueta `v1.0.0` y un GitHub Release con notas.
+  4. El reporte se redacta en la plantilla de Overleaf que compartió el profesor y la presentación con diapositivas no se requiere por ahora: ambos quedan fuera de C6.1, que cierra con README, sincronización y bitácoras.
+- Alternativas: dejar §5.4 y §7 como registro histórico; copia del reporte en ambos repositorios; no etiquetar la versión; reporte en Markdown o .docx y presentación generados en C6.1.
+- Impacto: `02-tecnico.md` §5.4, §7 y §13 (v1.18); README de ambos repositorios; etiquetas y Releases `v1.0.0`. Sin cambios de código, contrato ni `ENGINE_VERSION`.
+- Aprobada por: Moisés.
