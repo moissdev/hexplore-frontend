@@ -5,7 +5,7 @@
 > - Todas las constantes numéricas viven en `hexplore_engine/config.py` (repositorio `hexplore-backend`) y deben coincidir con la sección 4 de este documento.
 > - Lo marcado como **[DECIDIR]** aún no está resuelto: pregunta antes de implementarlo.
 
-**Versión del documento:** 1.12 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
+**Versión del documento:** 1.13 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
 
 ---
 
@@ -107,7 +107,8 @@ hexplore-frontend/
 ├── vitest.config.ts               # Entorno node, pruebas en tests/ (D31)
 ├── app/ (layout.tsx, page.tsx, globals.css, fonts/)
 ├── components/                    # Ver sección 10.2
-├── lib/ (api.ts, types.ts, decode.ts, palette.ts, labels.ts, playback.ts)
+├── lib/ (api.ts, types.ts, decode.ts, palette.ts, labels.ts, playback.ts,
+│         seed.ts, raster.ts, format.ts)   # Lógica pura, probada sin DOM (D38)
 └── tests/
 ```
 
@@ -433,7 +434,8 @@ Regla: ningún commit del motor sin `pytest -m "not slow"` en verde.
 
 ### 8.2 Frontend (Vitest)
 
-- Configuración (D31): entorno `node`, pruebas en `tests/**/*.test.ts`; jsdom y Testing Library se agregan (con autorización) cuando haya componentes que probar.
+- Configuración (D31): entorno `node`, pruebas en `tests/**/*.test.ts`; jsdom y Testing Library se agregan (con autorización) cuando haya componentes que probar. Mientras tanto, la lógica vive en `lib/` y los componentes se verifican en el navegador (D39).
+- *Fixtures* (D40): respuestas reales de la semilla 4821 en `tests/fixtures/`, generadas con el backend (`TestClient`) en la versión del motor indicada en cada archivo; las pruebas verifican que cumplen la forma de la sección 6.
 - `palette.ts`: los colores coinciden con la sección 10.3.
 - `decode.ts`: base64 → `Uint8Array` con forma correcta.
 - `playback.ts`: el reductor de reproducción (play, pausa, ir a generación, velocidad) respeta los límites.
@@ -448,14 +450,14 @@ Se ejecuta **localmente**. Semillas de mapa 1001–1010; 30 corridas por método
 
 ### 10.1 Flujo de la página
 
-1. Al cargar: `GET /api/parameters` (guarda `engine_version` para el parámetro `v`) y una semilla aleatoria.
-2. **Generar mapa:** `GET /api/map` → dibuja zonas en el canvas.
+1. Al cargar: `GET /api/parameters` (guarda `engine_version` para el parámetro `v`) y una semilla aleatoria en 0–999 999, sorteada en el cliente (D34); su mapa se genera automáticamente (D33).
+2. **Generar mapa:** `GET /api/map` → dibuja zonas en el canvas. El campo de semilla acepta todo el dominio `[0, 2^31 − 1]` y se valida antes de pedir el mapa.
 3. **Ejecutar algoritmo:** `GET /api/run` → indicador de carga → reproducción animada desde la generación 0.
 4. Pestañas *Mejor 1/2/3* y capas *Zonas / Calor de pecoreo* una vez terminada (o pausada) la reproducción.
 
 ### 10.2 Componentes
 
-`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km) · `SolutionTabs` · `ResultsPanel` (indicadores + `ApiaryTable`) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación) · `PlaybackControls` (reproducir/pausar, barra de generación, velocidad 1×/2×/4×).
+`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura: los 7 de `visible` con etiqueta, valor y texto de ayuda visible, D37) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km; canvas de 200 × 200 px escalado con `image-rendering: pixelated` y SVG con `viewBox` en metros, D35) · `MapLegend` (zonas con color, etiqueta y % del mapa, D36) · `SolutionTabs` · `ResultsPanel` (indicadores + `ApiaryTable`) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación) · `PlaybackControls` (reproducir/pausar, barra de generación, velocidad 1×/2×/4×).
 
 ### 10.3 Paleta y tipografía
 
@@ -543,3 +545,11 @@ Contraste ≥ 4.5:1 en texto; botones reales (`<button>`), objetivos táctiles �
 | D30 | Colores de la interfaz en `@theme`; zonas y marcador en `lib/palette.ts` | Una sola fuente por uso (CSS o canvas) |
 | D31 | Vitest en entorno `node`, pruebas en `tests/` | Sin dependencias de DOM hasta que haya componentes |
 | D32 | `AGENTS.md` de Next.js versionado tal cual | `next dev` lo regenera; versionarlo deja el árbol limpio |
+| D33 | El mapa de la semilla inicial se genera al cargar | La página nunca muestra un mapa vacío; `/api/map` es rápido y queda en caché |
+| D34 | Semilla aleatoria en 0–999 999, sorteada en el cliente | Fácil de leer y dictar; sin diferencias de hidratación |
+| D35 | Canvas de 200 × 200 px pixelado + SVG en metros | Celdas nítidas a cualquier tamaño; coordenadas del contrato sin conversión |
+| D36 | Componente `MapLegend` | El mapa no se entiende sin leyenda |
+| D37 | Parámetros `visible` con ayuda visible; `internal` ocultos | Accesible en móvil y sin saturar el panel |
+| D38 | `seed.ts`, `raster.ts` y `format.ts` en `lib/` | Lógica pura probada sin DOM |
+| D39 | Componentes sin pruebas de DOM por ahora | Sin dependencias nuevas; verificación en el navegador |
+| D40 | *Fixtures* generadas con el backend local | Deterministas e idénticas a producción, sin red |
