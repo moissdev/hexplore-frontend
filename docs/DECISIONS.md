@@ -207,3 +207,59 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: agregarlo a `.gitignore`.
 - Impacto: `AGENTS.md`; `02-tecnico.md` §3.2 y §13 (v1.12).
 - Aprobada por: Moisés.
+
+## D33 · 2026-12-06 · Mapa inicial generado al cargar
+- Contexto: §10.1 pedía al cargar solo `/api/parameters` y una semilla aleatoria, con el mapa vacío hasta pulsar «Generar mapa».
+- Decisión: al cargar, además, se pide `/api/map` de la semilla sorteada. «Generar mapa» sirve para cualquier otra semilla.
+- Alternativas: seguir §10.1 al pie de la letra (mapa vacío al inicio).
+- Impacto: `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 (v1.13).
+- Aprobada por: Moisés.
+
+## D34 · 2026-12-06 · Semilla aleatoria en 0–999 999
+- Contexto: §10.1 no fijaba el rango de la semilla aleatoria; el dominio válido es `[0, 2^31 − 1]`.
+- Decisión: la semilla aleatoria se sortea en el cliente con `crypto.getRandomValues` en 0–999 999 (fácil de leer y dictar al presentar; sin diferencias de hidratación entre servidor y cliente). El campo acepta todo el dominio.
+- Alternativas: sortear en todo el dominio de 31 bits.
+- Impacto: `lib/seed.ts`; `02-tecnico.md` §10.1 (v1.13).
+- Aprobada por: Moisés.
+
+## D35 · 2026-12-06 · Dibujo del mapa
+- Contexto: §10.2 decía «canvas de zonas + capa SVG» sin resolución ni escalado.
+- Decisión: canvas de 200 × 200 px (un píxel por celda fina) escalado por CSS con `image-rendering: pixelated` y lado responsivo; encima, un SVG con `viewBox="0 0 20000 20000"` (metros del contrato) para los apiarios de C4.2. Sin marcadores de poblado: la mancha urbana ya los muestra.
+- Alternativas: canvas a resolución de pantalla con suavizado.
+- Impacto: `components/MapCanvas.tsx`, `lib/raster.ts`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D36 · 2026-12-06 · Leyenda del mapa (`MapLegend`)
+- Contexto: §10.2 no incluía una leyenda de zonas.
+- Decisión: componente `MapLegend` con muestra de color, etiqueta de §10.4 y porcentaje del mapa (`stats.proportions`).
+- Alternativas: leyenda dentro de `MapCanvas`.
+- Impacto: `components/MapLegend.tsx`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D37 · 2026-12-06 · Parámetros de solo lectura
+- Contexto: §10.2 pedía «parámetros de solo lectura» sin decir cuáles ni cómo.
+- Decisión: se muestran los 7 de `visible` con etiqueta, valor en formato es-MX y texto de ayuda visible (no *tooltip*, por accesibilidad); los `internal` no se muestran en C4.1.
+- Alternativas: sección plegable «Parámetros internos».
+- Impacto: `components/ConfigPanel.tsx`, `lib/labels.ts`, `lib/format.ts`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D38 · 2026-12-06 · Módulos adicionales de `lib/`
+- Contexto: §3.2 listaba los módulos de `lib/`; la validación de semillas, el *raster* de zonas y el formato de números no tenían lugar.
+- Decisión: `lib/seed.ts`, `lib/raster.ts` y `lib/format.ts`, como funciones puras probadas sin DOM.
+- Alternativas: esa lógica dentro de los componentes.
+- Impacto: `lib/`; `02-tecnico.md` §3.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D39 · 2026-12-06 · Componentes sin pruebas de DOM por ahora
+- Contexto: D31 dejó jsdom y Testing Library para cuando hubiera componentes.
+- Decisión: en C4.1 toda la lógica se prueba en `lib/` con Vitest en Node; los componentes se verifican en el navegador con capturas. Se reevalúa en C4.2–C4.3.
+- Alternativas: autorizar `jsdom` y `@testing-library/react`.
+- Impacto: ninguno en dependencias; `02-tecnico.md` §8.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D40 · 2026-12-06 · *Fixtures* generadas con el backend local
+- Contexto: §3.3 y la nota de traspaso proponían respuestas reales de la semilla 4821 como *fixtures*.
+- Decisión: `tests/fixtures/parameters.json` y `tests/fixtures/map-4821.json` se generan con `TestClient` del backend en `main` (`0b41c6b`, motor 1.0.0), sin red; el backend es determinista, así que coinciden con producción. `run-4821.json` se agrega en C4.2.
+- Alternativas: descargarlas de producción.
+- Impacto: `tests/fixtures/`; `02-tecnico.md` §8.2 (v1.13).
+- Aprobada por: Moisés.
