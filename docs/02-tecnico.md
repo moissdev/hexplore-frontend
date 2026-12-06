@@ -5,7 +5,7 @@
 > - Todas las constantes numéricas viven en `hexplore_engine/config.py` (repositorio `hexplore-backend`) y deben coincidir con la sección 4 de este documento.
 > - Lo marcado como **[DECIDIR]** aún no está resuelto: pregunta antes de implementarlo.
 
-**Versión del documento:** 1.13 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
+**Versión del documento:** 1.14 · **Versión del motor al iniciar:** `ENGINE_VERSION = "1.0.0"`
 
 ---
 
@@ -108,7 +108,7 @@ hexplore-frontend/
 ├── app/ (layout.tsx, page.tsx, globals.css, fonts/)
 ├── components/                    # Ver sección 10.2
 ├── lib/ (api.ts, types.ts, decode.ts, palette.ts, labels.ts, playback.ts,
-│         seed.ts, raster.ts, format.ts)   # Lógica pura, probada sin DOM (D38)
+│         seed.ts, raster.ts, format.ts, chart.ts)   # Lógica pura, probada sin DOM (D38, D47)
 └── tests/
 ```
 
@@ -452,12 +452,12 @@ Se ejecuta **localmente**. Semillas de mapa 1001–1010; 30 corridas por método
 
 1. Al cargar: `GET /api/parameters` (guarda `engine_version` para el parámetro `v`) y una semilla aleatoria en 0–999 999, sorteada en el cliente (D34); su mapa se genera automáticamente (D33).
 2. **Generar mapa:** `GET /api/map` → dibuja zonas en el canvas. El campo de semilla acepta todo el dominio `[0, 2^31 − 1]` y se valida antes de pedir el mapa.
-3. **Ejecutar algoritmo:** `GET /api/run` → indicador de carga → reproducción animada desde la generación 0.
+3. **Ejecutar algoritmo:** `GET /api/run` con la semilla del mapa visible (D41) → indicador de carga con contador de segundos, «Cancelar» y límite de 60 s en el cliente (D42) → reproducción animada desde la generación 0, a 20 generaciones/s en 1× (D43). Generar otro mapa descarta la corrida.
 4. Pestañas *Mejor 1/2/3* y capas *Zonas / Calor de pecoreo* una vez terminada (o pausada) la reproducción.
 
 ### 10.2 Componentes
 
-`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura: los 7 de `visible` con etiqueta, valor y texto de ayuda visible, D37) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km; canvas de 200 × 200 px escalado con `image-rendering: pixelated` y SVG con `viewBox` en metros, D35) · `MapLegend` (zonas con color, etiqueta y % del mapa, D36) · `SolutionTabs` · `ResultsPanel` (indicadores + `ApiaryTable`) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación) · `PlaybackControls` (reproducir/pausar, barra de generación, velocidad 1×/2×/4×).
+`Header` (wordmark Hexplore en dos tonos) · `ConfigPanel` (semilla + botón aleatorio + parámetros de solo lectura: los 7 de `visible` con etiqueta, valor y texto de ayuda visible, D37) · `MapCanvas` (canvas de zonas o calor + capa SVG de apiarios con radio de 2 km; canvas de 200 × 200 px escalado con `image-rendering: pixelated` y SVG con `viewBox` en metros, D35) · `MapLegend` (zonas con color, etiqueta y % del mapa, D36) · `SolutionTabs` · `ResultsPanel` (indicadores + `ApiaryTable`) · `EvolutionChart` (SVG propio: mejor, promedio, peor y marcador de generación; eje Y según los datos, no [0, 1]; segunda gráfica con la proporción de factibles, D45) · `PlaybackControls` (reproducir/pausar, avanzar/retroceder una generación, barra de generación, velocidad 1×/2×/4×) · `ApiaryMarkers` (mejor vigente en la generación actual, con área ∝ colmenas y círculo de radio `lambda_km`, D44) · `EvolutionPanel` (espera, error, gráficas, controles y resumen de la corrida). Desde 1280 px, tres columnas: configuración, mapa y evolución (D46).
 
 ### 10.3 Paleta y tipografía
 
@@ -553,3 +553,12 @@ Contraste ≥ 4.5:1 en texto; botones reales (`<button>`), objetivos táctiles �
 | D38 | `seed.ts`, `raster.ts` y `format.ts` en `lib/` | Lógica pura probada sin DOM |
 | D39 | Componentes sin pruebas de DOM por ahora | Sin dependencias nuevas; verificación en el navegador |
 | D40 | *Fixtures* generadas con el backend local | Deterministas e idénticas a producción, sin red |
+| D41 | `/run` usa la semilla del mapa visible | El resultado siempre corresponde al mapa que se ve |
+| D42 | Espera de `/run` con contador, «Cancelar» y límite de 60 s | La primera corrida tarda 8–12.5 s en producción |
+| D43 | Reproducción a 20 generaciones/s en 1× | Una corrida completa dura ≈10 s |
+| D44 | Mejor vigente por generación, área ∝ colmenas, radio `lambda_km` | Muestra cómo cambia la mejor solución sin valores fijos en el código |
+| D45 | Aptitud con eje según los datos + gráfica de factibles | La aptitud no está acotada a 1 (D22) y la factibilidad explica la curva del mejor (D20) |
+| D46 | Tres columnas desde 1280 px | Mapa y gráficas visibles a la vez durante la reproducción |
+| D47 | `playback.ts` y `chart.ts` como lógica pura | Probadas sin DOM |
+| D48 | *Fixture* `run-4821.json` | Mismo método que D40 |
+| D49 | jsdom sigue diferido | Sin dependencias nuevas |
