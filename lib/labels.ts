@@ -178,3 +178,23 @@ export function describeHeat(seed: number, rank: number, saturatedShare: number)
     `${formatPercent(saturatedShare)} de las celdas con demanda mayor que la floración.`
   );
 }
+
+/**
+ * Short status read by screen readers (aria-live, §10.5). Loading states are already
+ * announced by their own role="status" messages, so they are left out here.
+ */
+export function liveAnnouncement(state: {
+  mapSeed: number | null;
+  run: { summary: { generations_run: number } } | null;
+  playing: boolean;
+  generation: number;
+  solutionRank: number | null;
+}): string {
+  if (state.run) {
+    if (state.playing) return "Reproduciendo la evolución.";
+    if (state.solutionRank !== null) return `Mostrando la Mejor ${state.solutionRank}.`;
+    return `Pausa en la generación ${formatNumber(state.generation)}.`;
+  }
+  if (state.mapSeed !== null) return `Mapa de la semilla ${state.mapSeed} listo.`;
+  return "";
+}

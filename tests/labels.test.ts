@@ -9,6 +9,7 @@ import {
   errorMessage,
   formatFitness,
   LAYER_LABELS,
+  liveAnnouncement,
   PARAMETER_LABELS,
   PARAMETER_ORDER,
   SEED_ERROR_MESSAGES,
@@ -140,5 +141,18 @@ describe("results texts (C4.3)", () => {
     expect(describeHeat(4821, 1, 0.2465)).toBe(
       "Calor de pecoreo de la Mejor 1 en el mapa de la semilla 4821. 24.7% de las celdas con demanda mayor que la floración.",
     );
+  });
+});
+
+describe("liveAnnouncement (§10.5)", () => {
+  const base = { mapSeed: 4821, run: null, playing: false, generation: 0, solutionRank: null };
+  const run = { summary: { generations_run: 200 } };
+
+  it("announces the map, playback, pause and the selected solution", () => {
+    expect(liveAnnouncement({ ...base, mapSeed: null })).toBe("");
+    expect(liveAnnouncement(base)).toBe("Mapa de la semilla 4821 listo.");
+    expect(liveAnnouncement({ ...base, run, playing: true })).toBe("Reproduciendo la evolución.");
+    expect(liveAnnouncement({ ...base, run, generation: 86 })).toBe("Pausa en la generación 86.");
+    expect(liveAnnouncement({ ...base, run, solutionRank: 1 })).toBe("Mostrando la Mejor 1.");
   });
 });

@@ -22,6 +22,8 @@ interface ConfigPanelProps {
   onSeedInput: (value: string) => void;
   onGenerate: () => void;
   onRandom: () => void;
+  demoSeeds: readonly number[];
+  onDemoSeed: (seed: number) => void;
   onRun: () => void;
   onRetryParameters: () => void;
   className?: string;
@@ -41,6 +43,8 @@ export function ConfigPanel({
   onSeedInput,
   onGenerate,
   onRandom,
+  demoSeeds,
+  onDemoSeed,
   onRun,
   onRetryParameters,
   className = "",
@@ -108,6 +112,25 @@ export function ConfigPanel({
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <span id="demo-seeds-label" className="text-xs text-ink-muted">
+            Semillas de ejemplo
+          </span>
+          <div role="group" aria-labelledby="demo-seeds-label" className="flex gap-1.5">
+            {demoSeeds.map((seed) => (
+              <button
+                key={seed}
+                type="button"
+                onClick={() => onDemoSeed(seed)}
+                disabled={!canGenerate}
+                className={`min-h-11 min-w-11 rounded-md border border-border bg-panel px-2.5 font-display text-sm tabular-nums transition-colors hover:border-ink-muted disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+              >
+                {seed}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <button
           type="button"
           onClick={onRun}
@@ -149,14 +172,15 @@ export function ConfigPanel({
         {parameters.status === "ready" && (
           <dl className="flex flex-col divide-y divide-border">
             {PARAMETER_ORDER.map((key) => (
-              <div key={key} className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0">
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-sm">{PARAMETER_LABELS[key].label}</dt>
-                  <dd className="font-display text-base font-semibold tabular-nums">
-                    {formatNumber(parameters.data.visible[key])}
-                  </dd>
-                </div>
-                <p className="text-xs text-ink-muted">{PARAMETER_LABELS[key].help}</p>
+              <div
+                key={key}
+                className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-0.5 py-2 first:pt-0 last:pb-0"
+              >
+                <dt className="text-sm">{PARAMETER_LABELS[key].label}</dt>
+                <dd className="font-display text-base font-semibold tabular-nums">
+                  {formatNumber(parameters.data.visible[key])}
+                </dd>
+                <dd className="col-span-2 text-xs text-ink-muted">{PARAMETER_LABELS[key].help}</dd>
               </div>
             ))}
           </dl>

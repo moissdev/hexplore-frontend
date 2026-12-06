@@ -24,7 +24,13 @@ export interface PlaybackState {
 }
 
 export type PlaybackAction =
-  | { type: "load"; entries: number; autoplay?: boolean }
+  | {
+      type: "load";
+      entries: number;
+      autoplay?: boolean;
+      /** prefers-reduced-motion: jump to the last generation without playing (D56). */
+      reducedMotion?: boolean;
+    }
   | { type: "play" }
   | { type: "pause" }
   | { type: "toggle" }
@@ -153,6 +159,14 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
     case "layer":
       return state.view === "generation" ? state : { ...state, layer: action.layer };
     default: {
+      if (action.type === "load" && action.reducedMotion) {
+        const loaded = playbackReducer(state.playback, { ...action, autoplay: false });
+        return {
+          playback: { ...loaded, index: loaded.last },
+          view: loaded.last > 0 ? 0 : "generation",
+          layer: "zones",
+        };
+      }
       const playback = playbackReducer(state.playback, action);
       const finished =
         action.type === "tick" &&

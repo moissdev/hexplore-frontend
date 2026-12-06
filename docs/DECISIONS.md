@@ -368,3 +368,31 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: sin IDs en el mapa.
 - Impacto: `components/ApiaryMarkers.tsx`; `02-tecnico.md` §10.4 (v1.15).
 - Aprobada por: Moisés.
+
+## D56 · 2026-12-06 · Movimiento reducido
+- Contexto: la auditoría de C4.4 mostró que la reproducción arranca sola aunque el sistema pida reducir el movimiento.
+- Decisión: con `prefers-reduced-motion: reduce`, la corrida no se reproduce sola; llega a la última generación con *Mejor 1* seleccionada. «Reproducir» sigue disponible.
+- Alternativas: llegar en pausa en la generación 0.
+- Impacto: `lib/playback.ts`, `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 y §10.5 (v1.16).
+- Aprobada por: Moisés.
+
+## D57 · 2026-12-06 · Semillas de demostración
+- Contexto: §11 pide precargar las semillas de demostración antes de presentar, sin decir cuáles.
+- Decisión: 4821, 1001 y 1007 (dos llegan al tope de 200 generaciones y 1001 se detiene por paciencia). Botones «Semillas de ejemplo» en `ConfigPanel` y comandos de precarga en el README.
+- Alternativas: solo los comandos del README.
+- Impacto: `components/ConfigPanel.tsx`, `lib/seed.ts`, `README.md`; `02-tecnico.md` §10.2 y §11 (v1.16).
+- Aprobada por: Moisés.
+
+## D58 · 2026-12-06 · Ícono de la pestaña
+- Contexto: la app no tenía ícono y el navegador recibía 404 al pedir `/favicon.ico`.
+- Decisión: `app/icon.svg` propio: hexágono `#F2B544` con borde `#8A3F06`.
+- Alternativas: sin ícono.
+- Impacto: `app/icon.svg`; `02-tecnico.md` §3.2 (v1.16).
+- Aprobada por: Moisés.
+
+## D59 · 2026-12-06 · `vitest.config.mts`
+- Contexto: Vite avisa que `vitest.config.ts` usa ESM en un paquete CommonJS.
+- Decisión: renombrar el archivo a `vitest.config.mts`, sin cambiar su contenido.
+- Alternativas: dejar el aviso.
+- Impacto: `vitest.config.mts`; `02-tecnico.md` §3.2 (v1.16).
+- Aprobada por: Moisés.
