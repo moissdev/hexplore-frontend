@@ -1,14 +1,23 @@
 # Bitácora de avance — hexplore-frontend
 
 ## Estado actual
-- Milestone: M4 · Interfaz
-- Último checkpoint terminado: C4.3
-- Siguiente checkpoint: C4.4
+- Milestone: M4 · Interfaz (se cierra con C4.4 y el PR `develop` → `main`)
+- Último checkpoint terminado: C4.4
+- Siguiente checkpoint: ninguno en este repositorio hasta M6 (C6.1, sesión de Documentación); C5.1 es del backend
 - Versión del motor: no se fija en este repositorio; se obtiene de `GET /api/parameters` (producción: 1.0.0)
-- Versiones de documentos: 01 v1.1 · 02 v1.15 · 03 v1.0
-- Issues cross-repo abiertos: en este repositorio, moissdev/hexplore-frontend#1 (interpretación de `/api/run`; los 7 puntos quedan atendidos con C4.3: listo para cerrarse tras fusionar); en el backend, ninguno abierto por este repositorio
+- Versiones de documentos: 01 v1.1 · 02 v1.16 · 03 v1.0
+- Issues cross-repo abiertos: ninguno (moissdev/hexplore-frontend#1 cerrado por Moisés tras C4.3); en el backend, ninguno abierto por este repositorio
 
 ## Entradas (la más reciente arriba)
+
+### 2026-12-06 · C4.4
+- Auditoría inicial (axe-core 4.14 con WCAG 2.2 AA y buenas prácticas, en 5 estados a 1440 y 390 px): solo fallaban los `<dl>` de parámetros e indicadores (ayuda como `<p>` dentro de la lista); el teclado y el foco eran correctos; con «reducir movimiento» la reproducción arrancaba sola.
+- Hecho: `<dl>` válidos (la ayuda pasa a `<dd>`); región `aria-live` con avisos derivados del estado (mapa listo, reproduciendo, pausa en la generación *g*, mostrando la Mejor *n*); movimiento reducido (D56: la corrida llega a la última generación con Mejor 1); semillas de ejemplo 4821, 1001 y 1007 (D57); ícono `app/icon.svg` (D58); `app/error.tsx` con «Reintentar»; `vitest.config.mts` (D59); ajustes a 320 px (posición sin cortes, indicadores en dos columnas); README con funciones, estructura y precarga de semillas. 106 pruebas (5 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde; sin el aviso de Vite. axe-core: 0 violaciones en todos los estados a 320, 390 y 1440 px. Teclado de punta a punta (semilla + Enter, ejecutar, pausar con Espacio, avanzar, barra con Fin, pestañas con flechas, capa con flechas, tabla enfocable). Movimiento reducido: sin animación, «Generación 200 de 200» y Mejor 1. Vista previa de `develop` (antes de este checkpoint): `/api/health` responde a través del *rewrite* contra el backend de producción.
+- Decisiones: D56–D59 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.16 (§3.2, §10.1, §10.2, §10.5, §11 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.16 y `DECISIONS.md` (D25–D59) al repositorio del backend; subir `02-tecnico.md` v1.16 al proyecto de Claude.
+- Pendiente de despliegue: tras fusionar a `develop`, revisar la vista previa (Node 24 en el build, `/api/run` de 4821, 1001 y 1007 por el *rewrite*); tras el PR `develop` → `main`, revisar producción y precargar las semillas de ejemplo.
+- Siguiente paso concreto: cerrar M4 con el PR `develop` → `main`. Después, este repositorio queda en espera hasta C6.1 (README final y material de presentación, sesión de Documentación).
 
 ### 2026-12-06 · C4.3
 - Hecho: `lib/heat.ts` (rampa de calor en tonos de miel con interpolación, composición de la rejilla de 100 × 100 sobre la fina de 200 × 200 con urbana, agua y caminos encima), `lib/results.ts` (indicadores y filas de la ficha con la precisión de D53 y las etiquetas de D54), `playerReducer` en `lib/playback.ts` (vista «Gen. *g*» / Mejor 1–3 y capa; al terminar selecciona Mejor 1; reproducir, avanzar, retroceder o buscar vuelven a «Gen. *g*»); componentes `SolutionTabs` (pestañas WAI-ARIA con flechas, Inicio y Fin), interruptor «Zonas / Calor de pecoreo», `HeatLegend`, `ResultsPanel` con `ApiaryTable` (posición bajo el ID para caber sin desplazamiento) e IDs `A1…` en el mapa con halo. 101 pruebas (21 nuevas).
