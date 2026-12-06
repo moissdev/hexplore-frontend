@@ -15,7 +15,7 @@ export function MapLegend({ proportions }: MapLegendProps) {
       <h3 id="legend-title" className="font-display text-base font-semibold">
         Zonas
       </h3>
-      <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm min-[420px]:grid-cols-2 lg:grid-cols-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-x-6 gap-y-1.5 text-sm">
         {ZONE_ORDER.map((key, code) => (
           <li key={key} className="flex items-center gap-2">
             <span

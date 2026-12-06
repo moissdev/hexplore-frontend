@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useReducer, useRef } from "react";
 
-import { getMap, getParameters, isAbortError } from "@/lib/api";
+import { getMap, getParameters, getRun, isAbortError } from "@/lib/api";
 import { decodeGrid } from "@/lib/decode";
 import { formatNumber } from "@/lib/format";
 import { errorMessage, SEED_ERROR_MESSAGES } from "@/lib/labels";
+import { bestAtGeneration, initialPlayback, playbackReducer } from "@/lib/playback";
 import { parseSeed, randomSeed } from "@/lib/seed";
-import type { ParametersResponse } from "@/lib/types";
+import type { ParametersResponse, RunResponse } from "@/lib/types";
 
+import { ApiaryMarkers } from "./ApiaryMarkers";
 import { ConfigPanel, type ParametersView } from "./ConfigPanel";
+import { EvolutionPanel, type RunView } from "./EvolutionPanel";
 import { MapCanvas, type DecodedMap } from "./MapCanvas";
 import { MapLegend } from "./MapLegend";
 
@@ -24,6 +27,7 @@ interface State {
     /** Last seed requested, for "Reintentar". */
     seed: number | null;
   };
+  run: RunView;
 }
 
 type Action =
@@ -34,13 +38,18 @@ type Action =
   | { type: "parameters/error"; message: string }
   | { type: "map/loading"; seed: number }
   | { type: "map/ready"; decoded: DecodedMap }
-  | { type: "map/error"; message: string };
+  | { type: "map/error"; message: string }
+  | { type: "run/loading" }
+  | { type: "run/ready"; data: RunResponse }
+  | { type: "run/error"; message: string }
+  | { type: "run/reset" };
 
 const initialState: State = {
   seedInput: "",
   seedError: null,
   parameters: { status: "loading" },
   map: { decoded: null, loading: false, error: null, seed: null },
+  run: { status: "idle" },
 };
 
 function reducer(state: State, action: Action): State {
@@ -56,29 +65,43 @@ function reducer(state: State, action: Action): State {
     case "parameters/error":
       return { ...state, parameters: { status: "error", message: action.message } };
     case "map/loading":
+      // A new map discards the previous run (D41).
       return {
         ...state,
         seedError: null,
         map: { ...state.map, loading: true, error: null, seed: action.seed },
+        run: { status: "idle" },
       };
     case "map/ready":
       return { ...state, map: { ...state.map, decoded: action.decoded, loading: false } };
     case "map/error":
       return { ...state, map: { ...state.map, loading: false, error: action.message } };
+    case "run/loading":
+      return { ...state, run: { status: "loading" } };
+    case "run/ready":
+      return { ...state, run: { status: "ready", data: action.data } };
+    case "run/error":
+      return { ...state, run: { status: "error", message: action.message } };
+    case "run/reset":
+      return { ...state, run: { status: "idle" } };
   }
 }
 
-/** Page state and data flow (docs/02-tecnico.md §10.1; D33, D34). */
+/** Page state and data flow (docs/02-tecnico.md §10.1; D33, D34, D41–D46). */
 export function HexploreApp() {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [playback, dispatchPlayback] = useReducer(playbackReducer, initialPlayback);
   const mapRequest = useRef<AbortController | null>(null);
   const parametersRequest = useRef<AbortController | null>(null);
+  const runRequest = useRef<AbortController | null>(null);
 
   const loadMap = useCallback(async (seed: number, engineVersion: string) => {
+    runRequest.current?.abort();
     mapRequest.current?.abort();
     const controller = new AbortController();
     mapRequest.current = controller;
     dispatch({ type: "map/loading", seed });
+    dispatchPlayback({ type: "load", entries: 1, autoplay: false });
     try {
       const map = await getMap(seed, engineVersion, controller.signal);
       const codes = decodeGrid(map.grid);
@@ -108,6 +131,21 @@ export function HexploreApp() {
     [loadMap],
   );
 
+  const runAlgorithm = useCallback(async (seed: number, engineVersion: string) => {
+    runRequest.current?.abort();
+    const controller = new AbortController();
+    runRequest.current = controller;
+    dispatch({ type: "run/loading" });
+    try {
+      const run = await getRun(seed, engineVersion, controller.signal);
+      dispatch({ type: "run/ready", data: run });
+      dispatchPlayback({ type: "load", entries: run.history.generation.length });
+    } catch (error) {
+      if (isAbortError(error)) return;
+      dispatch({ type: "run/error", message: errorMessage(error) });
+    }
+  }, []);
+
   // First visit: random seed drawn on the client and its map generated right away (D33, D34).
   useEffect(() => {
     const seed = randomSeed();
@@ -116,11 +154,27 @@ export function HexploreApp() {
     return () => {
       parametersRequest.current?.abort();
       mapRequest.current?.abort();
+      runRequest.current?.abort();
     };
   }, [start]);
 
-  const engineVersion =
-    state.parameters.status === "ready" ? state.parameters.data.engine_version : null;
+  // Animation loop: only while playing; markers and charts redraw from the playback index.
+  useEffect(() => {
+    if (!playback.playing) return;
+    let frame = 0;
+    let previous = performance.now();
+    const step = (now: number) => {
+      dispatchPlayback({ type: "tick", elapsedMs: now - previous });
+      previous = now;
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [playback.playing]);
+
+  const parameters = state.parameters.status === "ready" ? state.parameters.data : null;
+  const engineVersion = parameters?.engine_version ?? null;
+  const decoded = state.map.decoded;
 
   function handleGenerate() {
     const parsed = parseSeed(state.seedInput);
@@ -137,6 +191,16 @@ export function HexploreApp() {
     if (engineVersion) void loadMap(seed, engineVersion);
   }
 
+  // The run always uses the seed of the visible map (D41).
+  function handleRun() {
+    if (engineVersion && decoded) void runAlgorithm(decoded.map.seed, engineVersion);
+  }
+
+  function handleCancelRun() {
+    runRequest.current?.abort();
+    dispatch({ type: "run/reset" });
+  }
+
   function handleRetryParameters() {
     const parsed = parseSeed(state.seedInput);
     void start(parsed.ok ? parsed.seed : randomSeed());
@@ -146,22 +210,35 @@ export function HexploreApp() {
     if (engineVersion && state.map.seed !== null) void loadMap(state.map.seed, engineVersion);
   }
 
-  const decoded = state.map.decoded;
   const sizeKm = decoded
     ? formatNumber((decoded.map.grid.width * decoded.map.grid.cell_m) / 1000)
     : null;
 
+  const run = state.run.status === "ready" ? state.run.data : null;
+  const index = run ? Math.min(playback.index, run.history.generation.length - 1) : 0;
+  const apiaries = run
+    ? bestAtGeneration(run.history.best_changes, run.history.generation[index])
+    : [];
+
   return (
-    <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
+    <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_24rem]">
       <ConfigPanel
         seedInput={state.seedInput}
         seedError={state.seedError}
         canGenerate={engineVersion !== null}
         generating={state.map.loading}
+        canRun={
+          engineVersion !== null &&
+          decoded !== null &&
+          !state.map.loading &&
+          state.run.status !== "loading"
+        }
+        running={state.run.status === "loading"}
         parameters={state.parameters}
         onSeedInput={(value) => dispatch({ type: "seed/input", value })}
         onGenerate={handleGenerate}
         onRandom={handleRandom}
+        onRun={handleRun}
         onRetryParameters={handleRetryParameters}
       />
 
@@ -187,11 +264,42 @@ export function HexploreApp() {
             loading={state.map.loading || state.parameters.status === "loading"}
             error={state.map.error}
             onRetry={handleRetryMap}
-          />
+          >
+            {run && parameters && (
+              <ApiaryMarkers
+                apiaries={apiaries}
+                radiusM={parameters.visible.lambda_km * 1000}
+                maxHives={parameters.internal.c_max}
+              />
+            )}
+          </MapCanvas>
         </div>
+
+        {run && (
+          <p className="text-sm text-ink-muted">
+            Mejor configuración en la generación{" "}
+            <span className="tabular-nums">{run.history.generation[index]}</span>:{" "}
+            {apiaries.length} {apiaries.length === 1 ? "apiario" : "apiarios"},{" "}
+            {apiaries.reduce((total, apiary) => total + apiary.hives, 0)} colmenas. Círculo
+            punteado: distancia típica de pecoreo.
+          </p>
+        )}
 
         <MapLegend proportions={decoded?.map.stats.proportions} />
       </section>
+
+      <EvolutionPanel
+        className="lg:col-start-2 xl:col-start-auto"
+        run={state.run}
+        internal={parameters?.internal ?? null}
+        playback={playback}
+        onCancel={handleCancelRun}
+        onRetry={handleRun}
+        onToggle={() => dispatchPlayback({ type: "toggle" })}
+        onStep={(delta) => dispatchPlayback({ type: "step", delta })}
+        onSeek={(target) => dispatchPlayback({ type: "seek", index: target })}
+        onSpeed={(speed) => dispatchPlayback({ type: "speed", speed })}
+      />
     </main>
   );
 }

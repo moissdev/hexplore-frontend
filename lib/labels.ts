@@ -1,8 +1,14 @@
 /** Interface texts in Spanish (docs/02-tecnico.md §10.4). */
 import { ApiError } from "./api";
-import { formatNumber, formatPercent } from "./format";
+import { formatFixed, formatNumber, formatPercent } from "./format";
 import { SEED_MAX, SEED_MIN, type SeedError } from "./seed";
-import type { MapResponse, VisibleParameterKey, ZoneKey } from "./types";
+import type {
+  InternalParameters,
+  MapResponse,
+  StopReason,
+  VisibleParameterKey,
+  ZoneKey,
+} from "./types";
 
 export interface FieldLabel {
   label: string;
@@ -88,6 +94,8 @@ export function errorMessage(error: unknown): string {
         return "No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.";
       case "invalid_response":
         return "La respuesta del servidor no es válida. Intenta de nuevo.";
+      case "timeout":
+        return "El servidor tardó demasiado en responder. Intenta de nuevo; si se repite, prueba con otra semilla.";
       case "server":
         return error.code === "MAP_GENERATION_FAILED"
           ? "No se pudo generar un mapa válido para esta semilla. Prueba con otra."
@@ -104,4 +112,40 @@ export function describeMap(map: MapResponse): string {
     (key) => `${ZONE_LABELS[key]} ${formatPercent(map.stats.proportions[key])}`,
   ).join(", ");
   return `Mapa de ${sizeKm} × ${sizeKm} km de la semilla ${map.seed}. Zonas: ${shares}.`;
+}
+
+/** Names of the evolution series (D45). */
+export const SERIES_LABELS = {
+  best: "Mejor",
+  mean: "Promedio",
+  worst: "Peor",
+  feasible: "Proporción de factibles",
+} as const;
+
+export const RUN_TEXTS = {
+  idle: "Pulsa «Ejecutar algoritmo» para ver cómo evoluciona la población sobre este mapa.",
+  waiting: "La primera ejecución de cada semilla tarda de 5 a 15 s; después queda en caché.",
+  bestMayDrop:
+    "La curva del mejor puede bajar una vez: cuando el mejor pasa de infactible a factible, " +
+    "se prefiere aunque su aptitud sea menor.",
+} as const;
+
+/** Why the genetic algorithm stopped, with the limits from /api/parameters. */
+export function stopReasonLabel(
+  reason: StopReason,
+  internal: Pick<InternalParameters, "patience" | "max_generations">,
+): string {
+  switch (reason) {
+    case "patience":
+      return `Sin mejora durante ${formatNumber(internal.patience)} generaciones`;
+    case "max_generations":
+      return `Límite de ${formatNumber(internal.max_generations)} generaciones`;
+    case "timeout":
+      return "Tiempo límite del servidor";
+  }
+}
+
+/** Fitness and fractions use 4 decimals (D23). */
+export function formatFitness(value: number): string {
+  return formatFixed(value, 4);
 }

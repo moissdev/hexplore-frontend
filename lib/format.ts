@@ -3,6 +3,7 @@
 const LOCALE = "es-MX";
 
 const numberFormats = new Map<number, Intl.NumberFormat>();
+const fixedFormats = new Map<number, Intl.NumberFormat>();
 const percentFormats = new Map<number, Intl.NumberFormat>();
 
 function cached(
@@ -22,6 +23,16 @@ function cached(
 export function formatNumber(value: number, maxFractionDigits = 2): string {
   return cached(numberFormats, maxFractionDigits, () =>
     new Intl.NumberFormat(LOCALE, { maximumFractionDigits: maxFractionDigits }),
+  ).format(value);
+}
+
+/** Exactly `digits` decimals: 0.5 → "0.5000" with 4 digits. */
+export function formatFixed(value: number, digits: number): string {
+  return cached(fixedFormats, digits, () =>
+    new Intl.NumberFormat(LOCALE, {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
   ).format(value);
 }
 
