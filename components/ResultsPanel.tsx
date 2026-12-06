@@ -24,7 +24,7 @@ export function ResultsPanel({ solution, sMax, hint, className = "" }: ResultsPa
 
       {solution && (
         <>
-          <dl className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-x-4 gap-y-3">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]">
             {solutionIndicators(solution, { s_max: sMax }).map((item) => (
               <div key={item.key} className="flex flex-col">
                 <dt className="text-xs text-ink-muted">{item.label}</dt>
@@ -35,7 +35,7 @@ export function ResultsPanel({ solution, sMax, hint, className = "" }: ResultsPa
                 >
                   {item.value}
                 </dd>
-                {item.help && <p className="text-xs text-ink-muted">{item.help}</p>}
+                {item.help && <dd className="text-xs text-ink-muted">{item.help}</dd>}
               </div>
             ))}
           </dl>
@@ -88,7 +88,7 @@ function ApiaryTable({ solution }: { solution: Solution }) {
                 column.key === "id" ? (
                   <th key={column.key} scope="row" className="px-2.5 py-2 text-left font-normal">
                     <span className="block font-display font-semibold">{row.id}</span>
-                    <span className="block text-xs tabular-nums text-ink-muted">
+                    <span className="block whitespace-nowrap text-xs tabular-nums text-ink-muted">
                       <span className="sr-only">Posición: </span>
                       {row.position}
                     </span>

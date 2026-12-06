@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseSeed, RANDOM_SEED_MAX, randomSeed, SEED_MAX } from "@/lib/seed";
+import { DEMO_SEEDS, parseSeed, RANDOM_SEED_MAX, randomSeed, SEED_MAX } from "@/lib/seed";
 
 describe("parseSeed", () => {
   it("accepts integers in [0, 2^31 − 1], with spaces and leading zeros", () => {
@@ -55,6 +55,15 @@ describe("randomSeed (D34)", () => {
       expect(Number.isInteger(seed)).toBe(true);
       expect(seed).toBeGreaterThanOrEqual(0);
       expect(seed).toBeLessThanOrEqual(RANDOM_SEED_MAX);
+    }
+  });
+});
+
+describe("DEMO_SEEDS (D57)", () => {
+  it("lists the three demo seeds, all valid", () => {
+    expect(DEMO_SEEDS).toEqual([4821, 1001, 1007]);
+    for (const seed of DEMO_SEEDS) {
+      expect(parseSeed(String(seed))).toEqual({ ok: true, seed });
     }
   });
 });

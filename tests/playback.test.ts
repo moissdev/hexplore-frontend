@@ -171,3 +171,24 @@ describe("playerReducer (D50, D51)", () => {
     ).toBe("zones");
   });
 });
+
+describe("reduced motion (D56)", () => {
+  it("loads at the last generation, paused, with «Mejor 1»", () => {
+    const state = playerReducer(initialPlayer, { type: "load", entries: 127, reducedMotion: true });
+    expect(state.playback).toMatchObject({ index: 126, last: 126, playing: false });
+    expect(state.view).toBe(0);
+    expect(state.layer).toBe("zones");
+  });
+
+  it("still lets the user play from generation 0", () => {
+    const loaded = playerReducer(initialPlayer, { type: "load", entries: 127, reducedMotion: true });
+    const playing = playerReducer(loaded, { type: "play" });
+    expect(playing.playback).toMatchObject({ index: 0, playing: true });
+    expect(playing.view).toBe("generation");
+  });
+
+  it("keeps «Gen. g» for a single-entry run", () => {
+    const state = playerReducer(initialPlayer, { type: "load", entries: 1, reducedMotion: true });
+    expect(state.view).toBe("generation");
+  });
+});

@@ -5,6 +5,9 @@ export const SEED_MAX = 2 ** 31 - 1;
 /** Random seeds stay short so they are easy to read and dictate (D34). */
 export const RANDOM_SEED_MAX = 999_999;
 
+/** Demo seeds, preloaded before presenting (D57): 1001 stops by patience, the others at 200. */
+export const DEMO_SEEDS: readonly number[] = [4821, 1001, 1007];
+
 export type SeedError = "empty" | "not_integer" | "out_of_range";
 
 export type SeedParseResult = { ok: true; seed: number } | { ok: false; error: SeedError };

@@ -8,12 +8,13 @@ import { formatNumber } from "@/lib/format";
 import {
   describeHeat,
   errorMessage,
+  liveAnnouncement,
   LAYER_LABELS,
   RESULTS_TEXTS,
   SEED_ERROR_MESSAGES,
 } from "@/lib/labels";
 import { bestAtGeneration, initialPlayer, playerReducer, type MapLayer } from "@/lib/playback";
-import { parseSeed, randomSeed } from "@/lib/seed";
+import { DEMO_SEEDS, parseSeed, randomSeed } from "@/lib/seed";
 import type { ParametersResponse, RunResponse } from "@/lib/types";
 
 import { ApiaryMarkers } from "./ApiaryMarkers";
@@ -149,7 +150,11 @@ export function HexploreApp() {
     try {
       const run = await getRun(seed, engineVersion, controller.signal);
       dispatch({ type: "run/ready", data: run });
-      dispatchPlayback({ type: "load", entries: run.history.generation.length });
+      dispatchPlayback({
+        type: "load",
+        entries: run.history.generation.length,
+        reducedMotion: prefersReducedMotion(),
+      });
     } catch (error) {
       if (isAbortError(error)) return;
       dispatch({ type: "run/error", message: errorMessage(error) });
@@ -197,6 +202,11 @@ export function HexploreApp() {
 
   function handleRandom() {
     const seed = randomSeed();
+    dispatch({ type: "seed/input", value: String(seed) });
+    if (engineVersion) void loadMap(seed, engineVersion);
+  }
+
+  function handleDemoSeed(seed: number) {
     dispatch({ type: "seed/input", value: String(seed) });
     if (engineVersion) void loadMap(seed, engineVersion);
   }
@@ -255,8 +265,19 @@ export function HexploreApp() {
         }
       : null;
 
+  const announcement = liveAnnouncement({
+    mapSeed: decoded && !state.map.loading ? decoded.map.seed : null,
+    run,
+    playing: playback.playing,
+    generation,
+    solutionRank: solution?.rank ?? null,
+  });
+
   return (
     <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_24rem]">
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
       <ConfigPanel
         seedInput={state.seedInput}
         seedError={state.seedError}
@@ -273,6 +294,8 @@ export function HexploreApp() {
         onSeedInput={(value) => dispatch({ type: "seed/input", value })}
         onGenerate={handleGenerate}
         onRandom={handleRandom}
+        demoSeeds={DEMO_SEEDS}
+        onDemoSeed={handleDemoSeed}
         onRun={handleRun}
         onRetryParameters={handleRetryParameters}
         className="lg:row-span-3 xl:row-span-2"
@@ -415,5 +438,13 @@ function LayerToggle({
         );
       })}
     </fieldset>
+  );
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
