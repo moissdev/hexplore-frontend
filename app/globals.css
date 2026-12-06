@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Interface palette (02-tecnico.md §10.3; D30). Zone and marker colors for canvas/SVG: lib/palette.ts */
+@theme {
+  --color-bg: #f7f5ef;
+  --color-panel: #ffffff;
+  --color-border: #e4e0d6;
+  --color-ink: #1f1d18;
+  --color-ink-muted: #5e5a50;
+  --color-accent: #b45309;
+  --color-accent-dark: #8a3f06;
+  --color-marker: #f2b544;
+  --color-marker-ink: #1f1d18;
+}
+
+/* Typefaces loaded with next/font/local in app/layout.tsx (D27). */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+}
