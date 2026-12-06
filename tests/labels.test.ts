@@ -4,14 +4,17 @@ import { ApiError } from "@/lib/api";
 import { markerRadius } from "@/components/ApiaryMarkers";
 import { formatFixed, formatNumber, formatPercent } from "@/lib/format";
 import {
+  describeHeat,
   describeMap,
   errorMessage,
   formatFitness,
+  LAYER_LABELS,
   PARAMETER_LABELS,
   PARAMETER_ORDER,
   SEED_ERROR_MESSAGES,
   SEED_LABEL,
   stopReasonLabel,
+  tabLabel,
   ZONE_LABELS,
   ZONE_ORDER,
 } from "@/lib/labels";
@@ -122,5 +125,20 @@ describe("run texts (C4.2)", () => {
     expect(markerRadius(1, 60)).toBe(150);
     expect(markerRadius(90, 60)).toBe(300);
     expect(markerRadius(30, 60)).toBeCloseTo(300 * Math.sqrt(0.5), 6);
+  });
+});
+
+describe("results texts (C4.3)", () => {
+  it("names tabs and layers (D50, D51)", () => {
+    expect(tabLabel("generation", 126)).toBe("Gen. 126");
+    expect(tabLabel(0, 126)).toBe("Mejor 1");
+    expect(tabLabel(2, 0)).toBe("Mejor 3");
+    expect(LAYER_LABELS).toEqual({ zones: "Zonas", heat: "Calor de pecoreo" });
+  });
+
+  it("describes the heat layer", () => {
+    expect(describeHeat(4821, 1, 0.2465)).toBe(
+      "Calor de pecoreo de la Mejor 1 en el mapa de la semilla 4821. 24.7% de las celdas con demanda mayor que la floración.",
+    );
   });
 });

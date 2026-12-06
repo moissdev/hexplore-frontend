@@ -2,13 +2,21 @@
 
 ## Estado actual
 - Milestone: M4 · Interfaz
-- Último checkpoint terminado: C4.2
-- Siguiente checkpoint: C4.3
+- Último checkpoint terminado: C4.3
+- Siguiente checkpoint: C4.4
 - Versión del motor: no se fija en este repositorio; se obtiene de `GET /api/parameters` (producción: 1.0.0)
-- Versiones de documentos: 01 v1.1 · 02 v1.14 · 03 v1.0
-- Issues cross-repo abiertos: en este repositorio, moissdev/hexplore-frontend#1 (interpretación de `/api/run`; puntos 1, 2, 6 y 7 atendidos en C4.2; 3–5 se atienden en C4.3); en el backend, ninguno abierto por este repositorio
+- Versiones de documentos: 01 v1.1 · 02 v1.15 · 03 v1.0
+- Issues cross-repo abiertos: en este repositorio, moissdev/hexplore-frontend#1 (interpretación de `/api/run`; los 7 puntos quedan atendidos con C4.3: listo para cerrarse tras fusionar); en el backend, ninguno abierto por este repositorio
 
 ## Entradas (la más reciente arriba)
+
+### 2026-12-06 · C4.3
+- Hecho: `lib/heat.ts` (rampa de calor en tonos de miel con interpolación, composición de la rejilla de 100 × 100 sobre la fina de 200 × 200 con urbana, agua y caminos encima), `lib/results.ts` (indicadores y filas de la ficha con la precisión de D53 y las etiquetas de D54), `playerReducer` en `lib/playback.ts` (vista «Gen. *g*» / Mejor 1–3 y capa; al terminar selecciona Mejor 1; reproducir, avanzar, retroceder o buscar vuelven a «Gen. *g*»); componentes `SolutionTabs` (pestañas WAI-ARIA con flechas, Inicio y Fin), interruptor «Zonas / Calor de pecoreo», `HeatLegend`, `ResultsPanel` con `ApiaryTable` (posición bajo el ID para caber sin desplazamiento) e IDs `A1…` en el mapa con halo. 101 pruebas (21 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde. En el navegador, con el backend de `main` en `uvicorn` local: durante la reproducción no hay pestañas; en pausa a mitad aparece «Gen. 86» seleccionada y el calor deshabilitado; al terminar se selecciona Mejor 1 con su ficha (5 apiarios, `A1` en 14.8, 15.0 km); flechas, Inicio y Fin entre pestañas; calor de la Mejor 1 de 4821 con 24.7 % de celdas por encima de la floración (coincide con 2 465/10 000 valores > 128); el calor se mantiene al cambiar a Mejor 3; «Reproducir» vuelve a «Gen. *g*» y zonas; semillas 4821 y 1001 a 390, 1100 y 1440 px sin desbordamiento de página (en móvil la tabla se desplaza dentro de su región).
+- Issue #1: atendidos la escala del mapa de calor (3), los IDs (4) y la precisión (5); con C4.2, los 7 puntos quedan cubiertos.
+- Decisiones: D50–D55 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.15 (§3.2, §10.1, §10.2, §10.3, §10.4 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.15 y `DECISIONS.md` (D25–D55) al repositorio del backend; subir `02-tecnico.md` v1.15 al proyecto de Claude.
+- Siguiente paso concreto: C4.4 (responsivo, accesibilidad y despliegue): revisión de contraste y teclado de toda la página, ajustes móviles, verificación contra el backend de producción en la vista previa de `develop`, y PR `develop` → `main` para cerrar M4.
 
 ### 2026-12-06 · C4.2
 - Hecho: `getRun` en `lib/api.ts` (límite de 60 s en el cliente, tipo de error `timeout`, cancelación), `lib/playback.ts` (reductor de reproducción a 20 generaciones/s en 1× y mejor vigente por generación), `lib/chart.ts` (marcas legibles, escalas y trazos); componentes `EvolutionPanel` (espera con contador y «Cancelar», error con «Reintentar», valores de la generación actual, resumen con motivo de paro, evaluaciones y tiempo del motor), `EvolutionChart` (aptitud con eje según los datos y proporción de factibles, ancho medido con `ResizeObserver`), `PlaybackControls` (reproducir/pausar, ±1 generación, barra, 1×/2×/4×) y `ApiaryMarkers` (capa SVG); botón «Ejecutar algoritmo» en `ConfigPanel`; tres columnas desde 1280 px. *Fixture* `run-4821.json`. 80 pruebas (30 nuevas).

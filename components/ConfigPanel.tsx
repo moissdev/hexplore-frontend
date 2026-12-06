@@ -24,6 +24,7 @@ interface ConfigPanelProps {
   onRandom: () => void;
   onRun: () => void;
   onRetryParameters: () => void;
+  className?: string;
 }
 
 const focusRing =
@@ -42,6 +43,7 @@ export function ConfigPanel({
   onRandom,
   onRun,
   onRetryParameters,
+  className = "",
 }: ConfigPanelProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +55,7 @@ export function ConfigPanel({
   return (
     <aside
       aria-labelledby="config-title"
-      className="flex flex-col gap-6 rounded-lg border border-border bg-panel p-5"
+      className={`flex flex-col gap-6 rounded-lg border border-border bg-panel p-5 ${className}`}
     >
       <h2 id="config-title" className="font-display text-lg font-semibold">
         Configuración

@@ -1,20 +1,29 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 
 import { getMap, getParameters, getRun, isAbortError } from "@/lib/api";
 import { decodeGrid } from "@/lib/decode";
 import { formatNumber } from "@/lib/format";
-import { errorMessage, SEED_ERROR_MESSAGES } from "@/lib/labels";
-import { bestAtGeneration, initialPlayback, playbackReducer } from "@/lib/playback";
+import {
+  describeHeat,
+  errorMessage,
+  LAYER_LABELS,
+  RESULTS_TEXTS,
+  SEED_ERROR_MESSAGES,
+} from "@/lib/labels";
+import { bestAtGeneration, initialPlayer, playerReducer, type MapLayer } from "@/lib/playback";
 import { parseSeed, randomSeed } from "@/lib/seed";
 import type { ParametersResponse, RunResponse } from "@/lib/types";
 
 import { ApiaryMarkers } from "./ApiaryMarkers";
 import { ConfigPanel, type ParametersView } from "./ConfigPanel";
 import { EvolutionPanel, type RunView } from "./EvolutionPanel";
-import { MapCanvas, type DecodedMap } from "./MapCanvas";
+import { HeatLegend } from "./HeatLegend";
+import { MapCanvas, type DecodedMap, type HeatLayer } from "./MapCanvas";
 import { MapLegend } from "./MapLegend";
+import { ResultsPanel } from "./ResultsPanel";
+import { SolutionTabs } from "./SolutionTabs";
 
 interface State {
   seedInput: string;
@@ -90,7 +99,8 @@ function reducer(state: State, action: Action): State {
 /** Page state and data flow (docs/02-tecnico.md §10.1; D33, D34, D41–D46). */
 export function HexploreApp() {
   const [state, dispatch] = useReducer(reducer, initialState);
-  const [playback, dispatchPlayback] = useReducer(playbackReducer, initialPlayback);
+  const [player, dispatchPlayback] = useReducer(playerReducer, initialPlayer);
+  const { playback, view, layer } = player;
   const mapRequest = useRef<AbortController | null>(null);
   const parametersRequest = useRef<AbortController | null>(null);
   const runRequest = useRef<AbortController | null>(null);
@@ -216,9 +226,34 @@ export function HexploreApp() {
 
   const run = state.run.status === "ready" ? state.run.data : null;
   const index = run ? Math.min(playback.index, run.history.generation.length - 1) : 0;
-  const apiaries = run
-    ? bestAtGeneration(run.history.best_changes, run.history.generation[index])
-    : [];
+  const generation = run ? run.history.generation[index] : 0;
+  const showTabs = run !== null && !playback.playing;
+  // A best solution is shown only while the tabs are visible (D50).
+  const solution =
+    run && showTabs && typeof view === "number" ? (run.top[view] ?? null) : null;
+  const apiaries = solution
+    ? solution.apiaries
+    : run
+      ? bestAtGeneration(run.history.best_changes, generation)
+      : [];
+
+  const heatValues = useMemo(
+    () => (solution ? decodeGrid(solution.heatmap) : null),
+    [solution],
+  );
+  const heat: HeatLayer | null =
+    solution && heatValues && layer === "heat" && decoded
+      ? {
+          values: heatValues,
+          width: solution.heatmap.width,
+          description: describeHeat(
+            decoded.map.seed,
+            solution.rank,
+            heatValues.reduce((count, value) => count + (value > 128 ? 1 : 0), 0) /
+              heatValues.length,
+          ),
+        }
+      : null;
 
   return (
     <main className="mx-auto grid w-full max-w-7xl flex-1 items-start gap-6 px-4 py-6 lg:grid-cols-[20rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_24rem]">
@@ -240,6 +275,7 @@ export function HexploreApp() {
         onRandom={handleRandom}
         onRun={handleRun}
         onRetryParameters={handleRetryParameters}
+        className="lg:row-span-3 xl:row-span-2"
       />
 
       <section
@@ -258,9 +294,31 @@ export function HexploreApp() {
           )}
         </div>
 
-        <div className="mx-auto w-full max-w-[min(100%,calc(100svh_-_13rem),45rem)]">
+        {showTabs && run && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SolutionTabs
+              generation={generation}
+              solutions={run.top.length}
+              selected={solution ? view : "generation"}
+              onSelect={(next) => dispatchPlayback({ type: "view", view: next })}
+            />
+            <LayerToggle
+              layer={heat ? "heat" : "zones"}
+              heatAvailable={solution !== null}
+              onChange={(next) => dispatchPlayback({ type: "layer", layer: next })}
+            />
+          </div>
+        )}
+
+        <div
+          id="solution-panel"
+          role={showTabs ? "tabpanel" : undefined}
+          aria-labelledby={showTabs ? `solution-tab-${solution ? view : "generation"}` : undefined}
+          className="mx-auto w-full max-w-[min(100%,calc(100svh_-_13rem),45rem)]"
+        >
           <MapCanvas
             decoded={decoded}
+            heat={heat}
             loading={state.map.loading || state.parameters.status === "loading"}
             error={state.map.error}
             onRetry={handleRetryMap}
@@ -270,26 +328,27 @@ export function HexploreApp() {
                 apiaries={apiaries}
                 radiusM={parameters.visible.lambda_km * 1000}
                 maxHives={parameters.internal.c_max}
+                labels={solution ? solution.apiaries.map((apiary) => apiary.id) : undefined}
               />
             )}
           </MapCanvas>
         </div>
 
-        {run && (
+        {run && !solution && (
           <p className="text-sm text-ink-muted">
             Mejor configuración en la generación{" "}
-            <span className="tabular-nums">{run.history.generation[index]}</span>:{" "}
+            <span className="tabular-nums">{generation}</span>:{" "}
             {apiaries.length} {apiaries.length === 1 ? "apiario" : "apiarios"},{" "}
             {apiaries.reduce((total, apiary) => total + apiary.hives, 0)} colmenas. Círculo
             punteado: distancia típica de pecoreo.
           </p>
         )}
 
-        <MapLegend proportions={decoded?.map.stats.proportions} />
+        {heat ? <HeatLegend /> : <MapLegend proportions={decoded?.map.stats.proportions} />}
       </section>
 
       <EvolutionPanel
-        className="lg:col-start-2 xl:col-start-auto"
+        className="lg:col-start-2 xl:col-start-3 xl:row-span-2 xl:row-start-1"
         run={state.run}
         internal={parameters?.internal ?? null}
         playback={playback}
@@ -300,6 +359,61 @@ export function HexploreApp() {
         onSeek={(target) => dispatchPlayback({ type: "seek", index: target })}
         onSpeed={(speed) => dispatchPlayback({ type: "speed", speed })}
       />
+
+      {run && parameters && (
+        <ResultsPanel
+          className="lg:col-start-2 xl:row-start-2"
+          solution={solution}
+          sMax={parameters.internal.s_max}
+          hint={playback.playing ? RESULTS_TEXTS.duringPlayback : RESULTS_TEXTS.generationView}
+        />
+      )}
     </main>
+  );
+}
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+/** «Zonas / Calor de pecoreo» (D51); heat only for a best solution. */
+function LayerToggle({
+  layer,
+  heatAvailable,
+  onChange,
+}: {
+  layer: MapLayer;
+  heatAvailable: boolean;
+  onChange: (layer: MapLayer) => void;
+}) {
+  return (
+    <fieldset className="flex overflow-hidden rounded-md border border-border">
+      <legend className="sr-only">Capa del mapa</legend>
+      {(["zones", "heat"] as const).map((option) => {
+        const disabled = option === "heat" && !heatAvailable;
+        return (
+          <label
+            key={option}
+            className={`flex min-h-11 items-center px-3 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${
+              disabled
+                ? "cursor-not-allowed text-ink-muted/60"
+                : layer === option
+                  ? "cursor-pointer bg-ink text-panel"
+                  : "cursor-pointer bg-panel hover:bg-bg"
+            } ${focusRing}`}
+          >
+            <input
+              type="radio"
+              name="map-layer"
+              value={option}
+              checked={layer === option}
+              disabled={disabled}
+              onChange={() => onChange(option)}
+              className="sr-only"
+            />
+            {LAYER_LABELS[option]}
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }

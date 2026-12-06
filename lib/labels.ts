@@ -1,6 +1,7 @@
 /** Interface texts in Spanish (docs/02-tecnico.md §10.4). */
 import { ApiError } from "./api";
 import { formatFixed, formatNumber, formatPercent } from "./format";
+import type { MapLayer, SolutionView } from "./playback";
 import { SEED_MAX, SEED_MIN, type SeedError } from "./seed";
 import type {
   InternalParameters,
@@ -148,4 +149,32 @@ export function stopReasonLabel(
 /** Fitness and fractions use 4 decimals (D23). */
 export function formatFitness(value: number): string {
   return formatFixed(value, 4);
+}
+
+export const LAYER_LABELS: Readonly<Record<MapLayer, string>> = {
+  zones: "Zonas",
+  heat: "Calor de pecoreo",
+};
+
+/** Tab names (D50): the generation being played and the three best solutions. */
+export function tabLabel(view: SolutionView, generation: number): string {
+  return view === "generation" ? `Gen. ${formatNumber(generation)}` : `Mejor ${view + 1}`;
+}
+
+export const RESULTS_TEXTS = {
+  duringPlayback:
+    "Pausa o espera al final de la reproducción para ver las tres mejores soluciones.",
+  generationView:
+    "Elige Mejor 1, 2 o 3 para ver sus indicadores, la ficha de cada apiario y el calor de pecoreo.",
+  heatCaption:
+    "Demanda de las colmenas entre la miel disponible en cada celda de 200 m. " +
+    "La zona urbana, el agua y los caminos se muestran en su color.",
+} as const;
+
+/** Text alternative for the heat layer (§10.5). */
+export function describeHeat(seed: number, rank: number, saturatedShare: number): string {
+  return (
+    `Calor de pecoreo de la Mejor ${rank} en el mapa de la semilla ${seed}. ` +
+    `${formatPercent(saturatedShare)} de las celdas con demanda mayor que la floración.`
+  );
 }

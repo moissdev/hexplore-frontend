@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
+import { composeHeat } from "@/lib/heat";
 import { describeMap } from "@/lib/labels";
 import { zonesToRgba } from "@/lib/raster";
 import type { MapResponse } from "@/lib/types";
@@ -12,8 +13,18 @@ export interface DecodedMap {
   codes: Uint8Array;
 }
 
+/** Decoded heat map of a solution (evaluation grid, row 0 = north). */
+export interface HeatLayer {
+  values: Uint8Array;
+  width: number;
+  /** Text alternative for the canvas while the heat layer is shown. */
+  description: string;
+}
+
 interface MapCanvasProps {
   decoded: DecodedMap | null;
+  /** When set, the canvas shows the heat layer instead of the zones (D51). */
+  heat?: HeatLayer | null;
   loading: boolean;
   error: string | null;
   onRetry: () => void;
@@ -25,7 +36,14 @@ interface MapCanvasProps {
  * Zone map: a canvas with one pixel per fine cell, scaled without smoothing,
  * and an SVG layer on top in contract coordinates (D35).
  */
-export function MapCanvas({ decoded, loading, error, onRetry, children }: MapCanvasProps) {
+export function MapCanvas({
+  decoded,
+  heat = null,
+  loading,
+  error,
+  onRetry,
+  children,
+}: MapCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -35,8 +53,11 @@ export function MapCanvas({ decoded, loading, error, onRetry, children }: MapCan
     const { width, height } = decoded.map.grid;
     canvas.width = width;
     canvas.height = height;
-    context.putImageData(new ImageData(zonesToRgba(decoded.codes), width, height), 0, 0);
-  }, [decoded]);
+    const pixels = heat
+      ? composeHeat(decoded.codes, width, heat.values, heat.width)
+      : zonesToRgba(decoded.codes);
+    context.putImageData(new ImageData(pixels, width, height), 0, 0);
+  }, [decoded, heat]);
 
   const sizeM = decoded ? decoded.map.grid.width * decoded.map.grid.cell_m : 20000;
 
@@ -47,7 +68,13 @@ export function MapCanvas({ decoded, loading, error, onRetry, children }: MapCan
         width={200}
         height={200}
         role="img"
-        aria-label={decoded ? describeMap(decoded.map) : "Mapa del territorio, aún sin generar"}
+        aria-label={
+          heat
+            ? heat.description
+            : decoded
+              ? describeMap(decoded.map)
+              : "Mapa del territorio, aún sin generar"
+        }
         className={`absolute inset-0 h-full w-full [image-rendering:pixelated] ${
           decoded ? "" : "invisible"
         }`}
