@@ -263,3 +263,66 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: descargarlas de producción.
 - Impacto: `tests/fixtures/`; `02-tecnico.md` §8.2 (v1.13).
 - Aprobada por: Moisés.
+
+## D41 · 2026-12-06 · `/run` usa la semilla del mapa visible
+- Contexto: §10.1 no decía qué semilla se ejecuta si el campo cambió después de generar el mapa.
+- Decisión: «Ejecutar algoritmo» se activa cuando hay un mapa y corre la semilla de ese mapa. Generar otro mapa descarta la corrida anterior.
+- Alternativas: correr la semilla escrita en el campo.
+- Impacto: `components/HexploreApp.tsx`, `components/ConfigPanel.tsx`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D42 · 2026-12-06 · Espera de `/run`
+- Contexto: en producción, la primera corrida de cada semilla tarda 8–12.5 s (después queda en la caché del CDN); el backend corta a los 25 s.
+- Decisión: panel de espera con contador de segundos, el texto «La primera ejecución de cada semilla tarda de 5 a 15 s; después queda en caché» y botón «Cancelar». Límite en el cliente de 60 s con mensaje propio.
+- Alternativas: sin límite en el cliente.
+- Impacto: `lib/api.ts`, `components/EvolutionPanel.tsx`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D43 · 2026-12-06 · Velocidad de la reproducción
+- Contexto: §10.2 fijaba velocidades 1×/2×/4× sin decir cuánto es 1×.
+- Decisión: 1× = 20 generaciones/s (≈10 s para 201 entradas), 2× = 40, 4× = 80. La reproducción arranca sola al llegar la respuesta y se detiene al final; «Reproducir» desde el final vuelve a la generación 0.
+- Alternativas: 1× = 10 generaciones/s (≈20 s).
+- Impacto: `lib/playback.ts`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D44 · 2026-12-06 · Apiarios durante la reproducción
+- Contexto: el historial solo trae los apiarios del mejor cuando cambia (`best_changes`).
+- Decisión: en la generación g se dibuja el mejor vigente (último `best_changes` con `generation ≤ g`). Marcador `#F2B544` con borde `#1F1D18` y área proporcional a las colmenas (radio de 150 a 300 m en el mapa), más un círculo punteado de radio `lambda_km` tomado de `/api/parameters`.
+- Alternativas: marcador de tamaño fijo; radio de 2 km escrito en el código.
+- Impacto: `lib/playback.ts`, `components/ApiaryMarkers.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D45 · 2026-12-06 · Gráficas de evolución
+- Contexto: la aptitud no está acotada a 1 (D22) y la curva del mejor puede bajar una vez (D20); issue moissdev/hexplore-frontend#1.
+- Decisión: dos gráficas SVG con el mismo eje X. Aptitud: mejor (acento, sólida), promedio (texto principal) y peor (texto secundario, discontinua), con eje Y de `min(worst)` a `max(best)` redondeado a marcas legibles. Proporción de factibles: 0–100 %, más baja. Ejes fijos para toda la corrida; las curvas avanzan hasta la generación actual, con una línea vertical que la marca. Nota visible sobre la posible bajada del mejor.
+- Alternativas: una sola gráfica; curvas completas desde el inicio con solo el marcador.
+- Impacto: `lib/chart.ts`, `components/EvolutionChart.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D46 · 2026-12-06 · Tres columnas en pantallas anchas
+- Contexto: con la evolución bajo el mapa, mapa y gráficas no caben a la vez en pantalla durante la reproducción.
+- Decisión: contenedor `max-w-7xl`; desde 1280 px, tres columnas: configuración (18 rem), mapa y evolución (24 rem). Por debajo de 1280 px, la evolución va bajo el mapa.
+- Alternativas: evolución siempre bajo el mapa.
+- Impacto: `components/HexploreApp.tsx`, `components/Header.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D47 · 2026-12-06 · `lib/playback.ts` y `lib/chart.ts`
+- Contexto: D38 dejó la lógica en funciones puras de `lib/`.
+- Decisión: `playback.ts` (reductor de reproducción y mejor vigente por generación) y `chart.ts` (escalas, marcas y trazos SVG).
+- Alternativas: lógica dentro de los componentes.
+- Impacto: `lib/`; `02-tecnico.md` §3.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D48 · 2026-12-06 · *Fixture* `run-4821.json`
+- Contexto: D40 dejó `/run` para C4.2.
+- Decisión: `tests/fixtures/run-4821.json` (70 KB) generado con `TestClient` del backend en `main` (`0b41c6b`, motor 1.0.0).
+- Alternativas: ninguna relevante.
+- Impacto: `tests/fixtures/`.
+- Aprobada por: Moisés.
+
+## D49 · 2026-12-06 · jsdom sigue diferido
+- Contexto: D39 pidió reevaluar las pruebas de DOM en C4.2–C4.3.
+- Decisión: sin `jsdom` ni Testing Library en C4.2; la lógica nueva vive en `lib/` y se prueba en Node; los componentes se verifican en el navegador.
+- Alternativas: autorizar `jsdom` y `@testing-library/react`.
+- Impacto: ninguno en dependencias.
+- Aprobada por: Moisés.

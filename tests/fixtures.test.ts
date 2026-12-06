@@ -5,13 +5,15 @@
 import { describe, expect, it } from "vitest";
 
 import { decodeGrid } from "@/lib/decode";
-import type { MapResponse, ParametersResponse, ZoneKey } from "@/lib/types";
+import type { MapResponse, ParametersResponse, RunResponse, ZoneKey } from "@/lib/types";
 
 import mapJson from "./fixtures/map-4821.json";
 import parametersJson from "./fixtures/parameters.json";
+import runJson from "./fixtures/run-4821.json";
 
 const map = mapJson as MapResponse;
 const parameters = parametersJson as ParametersResponse;
+const run = runJson as RunResponse;
 
 const ZONE_KEYS: ZoneKey[] = [
   "selva",
@@ -81,5 +83,63 @@ describe("fixtures/map-4821.json (§6.3)", () => {
     for (const [code, key] of ZONE_KEYS.entries()) {
       expect(counts[code] / grid.length).toBeCloseTo(map.stats.proportions[key], 6);
     }
+  });
+});
+
+describe("fixtures/run-4821.json (§6.4)", () => {
+  it("has the summary of the contract", () => {
+    expect(run.seed).toBe(4821);
+    expect(run.engine_version).toBe("1.0.0");
+    expect(["patience", "max_generations", "timeout"]).toContain(run.summary.stop_reason);
+    expect(run.summary.elapsed_ms).toBeGreaterThan(0);
+    expect(run.summary.evaluations).toBeGreaterThan(0);
+  });
+
+  it("has parallel history series of at most 201 entries (D24)", () => {
+    const { history, summary } = run;
+    const length = history.generation.length;
+    expect(length).toBeLessThanOrEqual(201);
+    expect(length).toBe(summary.generations_run + 1);
+    expect(history.generation).toEqual(Array.from({ length }, (_, i) => i));
+    for (const series of [history.best, history.mean, history.worst, history.feasible_ratio]) {
+      expect(series).toHaveLength(length);
+    }
+    for (let i = 0; i < length; i += 1) {
+      expect(history.worst[i]).toBeLessThanOrEqual(history.mean[i] + 1e-9);
+      expect(history.feasible_ratio[i]).toBeGreaterThanOrEqual(0);
+      expect(history.feasible_ratio[i]).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("lists best changes in order, starting at generation 0", () => {
+    const changes = run.history.best_changes;
+    expect(changes[0].generation).toBe(0);
+    for (let i = 1; i < changes.length; i += 1) {
+      expect(changes[i].generation).toBeGreaterThan(changes[i - 1].generation);
+    }
+    for (const change of changes) {
+      for (const apiary of change.apiaries) {
+        expect(apiary.x_m).toBeGreaterThanOrEqual(0);
+        expect(apiary.x_m).toBeLessThan(20000);
+        expect(apiary.y_m).toBeGreaterThanOrEqual(0);
+        expect(apiary.y_m).toBeLessThan(20000);
+        expect(apiary.hives).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it("returns up to three ranked solutions with ordered apiary IDs (D23)", () => {
+    expect(run.top.length).toBeGreaterThanOrEqual(1);
+    expect(run.top.length).toBeLessThanOrEqual(3);
+    run.top.forEach((solution, index) => {
+      expect(solution.rank).toBe(index + 1);
+      expect(solution.heatmap).toMatchObject({ width: 100, height: 100, scale_max: 2 });
+      expect(solution.apiaries.map((apiary) => apiary.id)).toEqual(
+        solution.apiaries.map((_, i) => `A${i + 1}`),
+      );
+      const hives = solution.apiaries.map((apiary) => apiary.hives);
+      expect(hives).toEqual([...hives].sort((a, b) => b - a));
+      expect(solution.metrics.active_apiaries).toBe(solution.apiaries.length);
+    });
   });
 });

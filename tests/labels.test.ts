@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api";
-import { formatNumber, formatPercent } from "@/lib/format";
+import { markerRadius } from "@/components/ApiaryMarkers";
+import { formatFixed, formatNumber, formatPercent } from "@/lib/format";
 import {
   describeMap,
   errorMessage,
+  formatFitness,
   PARAMETER_LABELS,
   PARAMETER_ORDER,
   SEED_ERROR_MESSAGES,
   SEED_LABEL,
+  stopReasonLabel,
   ZONE_LABELS,
   ZONE_ORDER,
 } from "@/lib/labels";
@@ -91,5 +94,33 @@ describe("messages", () => {
     expect(text).toMatch(/^Mapa de 20 × 20 km de la semilla 4821\./);
     expect(text).toContain("Vegetación nativa 41.4%");
     expect(text).toContain("Camino 0.6%");
+  });
+});
+
+describe("run texts (C4.2)", () => {
+  it("explains why the GA stopped with the limits from /api/parameters", () => {
+    const internal = { patience: 50, max_generations: 200 };
+    expect(stopReasonLabel("patience", internal)).toBe("Sin mejora durante 50 generaciones");
+    expect(stopReasonLabel("max_generations", internal)).toBe("Límite de 200 generaciones");
+    expect(stopReasonLabel("timeout", internal)).toBe("Tiempo límite del servidor");
+  });
+
+  it("shows fitness with exactly 4 decimals (D23)", () => {
+    expect(formatFitness(0.9271)).toBe("0.9271");
+    expect(formatFitness(0.5)).toBe("0.5000");
+    expect(formatFitness(1.12345)).toBe("1.1235");
+    expect(formatFixed(5.4412, 1)).toBe("5.4");
+  });
+
+  it("explains a client-side timeout", () => {
+    expect(errorMessage(new ApiError("timeout", "Request timed out"))).toMatch(/tardó demasiado/);
+  });
+
+  it("sizes apiary markers by hives, within 150–300 m (D44)", () => {
+    expect(markerRadius(60, 60)).toBe(300);
+    expect(markerRadius(15, 60)).toBe(150);
+    expect(markerRadius(1, 60)).toBe(150);
+    expect(markerRadius(90, 60)).toBe(300);
+    expect(markerRadius(30, 60)).toBeCloseTo(300 * Math.sqrt(0.5), 6);
   });
 });

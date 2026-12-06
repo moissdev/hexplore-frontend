@@ -16,10 +16,13 @@ interface ConfigPanelProps {
   seedError: string | null;
   canGenerate: boolean;
   generating: boolean;
+  canRun: boolean;
+  running: boolean;
   parameters: ParametersView;
   onSeedInput: (value: string) => void;
   onGenerate: () => void;
   onRandom: () => void;
+  onRun: () => void;
   onRetryParameters: () => void;
 }
 
@@ -31,10 +34,13 @@ export function ConfigPanel({
   seedError,
   canGenerate,
   generating,
+  canRun,
+  running,
   parameters,
   onSeedInput,
   onGenerate,
   onRandom,
+  onRun,
   onRetryParameters,
 }: ConfigPanelProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -86,7 +92,7 @@ export function ConfigPanel({
             type="submit"
             disabled={!canGenerate}
             aria-busy={generating || undefined}
-            className={`min-h-11 flex-1 rounded-md bg-accent px-4 font-medium text-white transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+            className={`min-h-11 flex-1 whitespace-nowrap rounded-md border border-border bg-panel px-3 font-medium transition-colors hover:border-ink-muted disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
           >
             Generar mapa
           </button>
@@ -94,11 +100,21 @@ export function ConfigPanel({
             type="button"
             onClick={onRandom}
             disabled={!canGenerate}
-            className={`min-h-11 rounded-md border border-border bg-panel px-4 font-medium transition-colors hover:border-ink-muted disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+            className={`min-h-11 whitespace-nowrap rounded-md border border-border bg-panel px-3 font-medium transition-colors hover:border-ink-muted disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
           >
             Aleatoria
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onRun}
+          disabled={!canRun}
+          aria-busy={running || undefined}
+          className={`min-h-11 w-full rounded-md bg-accent px-4 font-medium text-white transition-colors hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+        >
+          {running ? "Ejecutando…" : "Ejecutar algoritmo"}
+        </button>
       </form>
 
       <section aria-labelledby="parameters-title" className="flex flex-col gap-3">

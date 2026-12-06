@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, getMap, getParameters, isAbortError } from "@/lib/api";
+import { ApiError, getMap, getParameters, getRun, isAbortError } from "@/lib/api";
 
 import parametersFixture from "./fixtures/parameters.json";
 
@@ -109,6 +109,42 @@ describe("API client", () => {
     controller.abort();
     const error = await catchError(getMap(1, "1.0.0", controller.signal));
     expect(error).not.toBeInstanceOf(ApiError);
+    expect(isAbortError(error)).toBe(true);
+  });
+});
+
+describe("getRun (D42)", () => {
+  /** fetch that only settles when its signal aborts, like a slow /api/run. */
+  function hangingFetch() {
+    const fn = vi.fn(
+      (_input: RequestInfo | URL, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+        }),
+    );
+    vi.stubGlobal("fetch", fn);
+    return fn;
+  }
+
+  it("builds the run URL with seed and engine version", async () => {
+    const fetchMock = mockFetch(async () => jsonResponse({}));
+    await getRun(4821, "1.0.0");
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/run?seed=4821&v=1.0.0");
+  });
+
+  it("fails with kind timeout when the client limit expires", async () => {
+    hangingFetch();
+    const error = await catchError(getRun(4821, "1.0.0", undefined, 20));
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ kind: "timeout" });
+  });
+
+  it("rejects with AbortError when the user cancels", async () => {
+    hangingFetch();
+    const controller = new AbortController();
+    const pending = getRun(4821, "1.0.0", controller.signal, 5_000);
+    controller.abort();
+    const error = await catchError(pending);
     expect(isAbortError(error)).toBe(true);
   });
 });
