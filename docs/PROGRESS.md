@@ -1,14 +1,27 @@
 # Bitácora de avance — hexplore-frontend
 
 ## Estado actual
-- Milestone: M4 · Interfaz (se cierra con C4.4 y el PR `develop` → `main`)
-- Último checkpoint terminado: C4.4
-- Siguiente checkpoint: ninguno en este repositorio hasta M6 (C6.1, sesión de Documentación); C5.1 es del backend
+- Milestone: M6 · Cierre (C6.1 terminado; se cierra con el PR `develop` → `main` y la etiqueta `v1.0.0`)
+- Último checkpoint terminado: C6.1
+- Siguiente checkpoint: ninguno; versión 1.0.0 cerrada. Pendiente fuera del repositorio: reporte en la plantilla de Overleaf (D61)
 - Versión del motor: no se fija en este repositorio; se obtiene de `GET /api/parameters` (producción: 1.0.0)
-- Versiones de documentos: 01 v1.1 · 02 v1.16 · 03 v1.0
-- Issues cross-repo abiertos: ninguno (moissdev/hexplore-frontend#1 cerrado por Moisés tras C4.3); en el backend, ninguno abierto por este repositorio
+- Versiones de documentos: 01 v1.1 · 02 v1.18 · 03 v1.0 · DECISIONS D1–D61
+- Issues cross-repo abiertos: ninguno en ninguno de los dos repositorios
 
 ## Entradas (la más reciente arriba)
+
+### 2026-12-06 · C6.1 (sesión de Documentación)
+- Hecho: `docs/02-tecnico.md` v1.16 → v1.18 y `docs/DECISIONS.md` D1–D59 → D1–D61, copiados del backend (incluyen D60 de C5.1 y D61 de este checkpoint); README con la versión 1.0.0, el enlace a los resultados experimentales del backend y la autoría; entrada de cierre de M4 que había quedado pendiente.
+- Verificado: los cuatro documentos canónicos son idénticos en ambos repositorios y en el proyecto de Claude; sin cambios de código (`npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde).
+- Decisiones: D61 (cierre de la versión 1.0.0: tiempos medidos en `02-tecnico.md` §5.4 y §7, etiqueta y Release `v1.0.0`; reporte en la plantilla de Overleaf del profesor y sin presentación con diapositivas por ahora).
+- Pendientes de sincronización: ninguno.
+- Siguiente paso concreto: PR `develop` → `main` (M6), etiqueta `v1.0.0` y Release.
+
+### 2026-12-06 · Cierre de M4 (verificación en producción)
+- Despliegue: `main` = `334a5db` (PR #8), https://hexplore-frontend.vercel.app; `develop` = `d7d6d86`. Checkpoints: C0.2 (PR #2), C4.1 (PR #4), C4.2 (PR #5), C4.3 (PR #6), C4.4 (PR #7); milestones M0 (PR #3) y M4 (PR #8). 106 pruebas en verde.
+- Producción: página con `lang="es"`, título, descripción, ícono y fuentes correctos, servida desde la caché del CDN; `/api/health` y `/api/parameters` responden por el *rewrite* (`BACKEND_URL` = producción en Production y Preview); build con Node 24.x (`engines` se impone a los 26.x del panel).
+- Semillas de demostración precargadas (D57), primera pasada `MISS` y segunda `HIT`: 4821 → 11.6 s, 200 generaciones, Mejor 1 = 0.9271 con 5 apiarios (idéntico a `tests/fixtures/run-4821.json`); 1001 → 7.9 s, 126 generaciones (paciencia), 0.8210 con 4 apiarios; 1007 → 13.3 s, 200 generaciones, 0.8948 con 6 apiarios.
+- Notas: `app/icon.svg` lleva metadatos C2PA (~10 KB, el ícono se ve igual); Moisés decidió limpiarlo en una versión posterior. El build avisa de dependencias pares (los plugins de `eslint-config-next` 16.5.0 declaran ESLint ≤ 9 y se usa la 10, D25); `npm run lint` funciona.
 
 ### 2026-12-06 · C4.4
 - Auditoría inicial (axe-core 4.14 con WCAG 2.2 AA y buenas prácticas, en 5 estados a 1440 y 390 px): solo fallaban los `<dl>` de parámetros e indicadores (ayuda como `<p>` dentro de la lista); el teclado y el foco eran correctos; con «reducir movimiento» la reproducción arrancaba sola.

@@ -4,6 +4,7 @@ Interfaz de **Hexplore**: ubicación evolutiva de apiarios y colmenas con un alg
 
 - Producción: https://hexplore-frontend.vercel.app
 - Backend: https://hexplore-backend.vercel.app
+- Versión: 1.0.0 (etiqueta `v1.0.0`; la versión del motor se lee de `GET /api/parameters`)
 
 ## Qué hace
 
@@ -71,6 +72,10 @@ La primera pasada tarda de 8 a 13 s por semilla; una segunda pasada debe respond
 
 Los documentos canónicos están en `docs/`: `01-propuesta.md`, `02-tecnico.md`, `03-flujo-de-trabajo.md` y `DECISIONS.md`. La bitácora de este repositorio es `docs/PROGRESS.md`.
 
-## Créditos
+La evaluación experimental del algoritmo (AG frente a búsqueda aleatoria y heurística voraz en 10 mapas) está en el backend: [`results/summary.md`](https://github.com/moissdev/hexplore-backend/blob/main/results/summary.md).
+
+## Autoría y créditos
+
+Proyecto de la materia Fundamentos de Inteligencia Artificial, desarrollado por Moisés Pérez Sánchez ([@moissdev](https://github.com/moissdev)).
 
 Las fuentes Inter y Space Grotesk se distribuyen bajo la SIL Open Font License 1.1 (`app/fonts/`).
