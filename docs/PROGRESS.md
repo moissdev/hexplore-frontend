@@ -1,14 +1,47 @@
 # Bitácora de avance — hexplore-frontend
 
 ## Estado actual
-- Milestone: M0 · Base (se cierra con C0.2 en este repositorio)
-- Último checkpoint terminado: C0.2
-- Siguiente checkpoint: C4.1
+- Milestone: M4 · Interfaz (se cierra con C4.4 y el PR `develop` → `main`)
+- Último checkpoint terminado: C4.4
+- Siguiente checkpoint: ninguno en este repositorio hasta M6 (C6.1, sesión de Documentación); C5.1 es del backend
 - Versión del motor: no se fija en este repositorio; se obtiene de `GET /api/parameters` (producción: 1.0.0)
-- Versiones de documentos: 01 v1.1 · 02 v1.12 · 03 v1.0
-- Issues cross-repo abiertos: en este repositorio, moissdev/hexplore-frontend#1 (interpretación de `/api/run`; se atiende en C4.2–C4.3); en el backend, ninguno abierto por este repositorio
+- Versiones de documentos: 01 v1.1 · 02 v1.16 · 03 v1.0
+- Issues cross-repo abiertos: ninguno (moissdev/hexplore-frontend#1 cerrado por Moisés tras C4.3); en el backend, ninguno abierto por este repositorio
 
 ## Entradas (la más reciente arriba)
+
+### 2026-12-06 · C4.4
+- Auditoría inicial (axe-core 4.14 con WCAG 2.2 AA y buenas prácticas, en 5 estados a 1440 y 390 px): solo fallaban los `<dl>` de parámetros e indicadores (ayuda como `<p>` dentro de la lista); el teclado y el foco eran correctos; con «reducir movimiento» la reproducción arrancaba sola.
+- Hecho: `<dl>` válidos (la ayuda pasa a `<dd>`); región `aria-live` con avisos derivados del estado (mapa listo, reproduciendo, pausa en la generación *g*, mostrando la Mejor *n*); movimiento reducido (D56: la corrida llega a la última generación con Mejor 1); semillas de ejemplo 4821, 1001 y 1007 (D57); ícono `app/icon.svg` (D58); `app/error.tsx` con «Reintentar»; `vitest.config.mts` (D59); ajustes a 320 px (posición sin cortes, indicadores en dos columnas); README con funciones, estructura y precarga de semillas. 106 pruebas (5 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde; sin el aviso de Vite. axe-core: 0 violaciones en todos los estados a 320, 390 y 1440 px. Teclado de punta a punta (semilla + Enter, ejecutar, pausar con Espacio, avanzar, barra con Fin, pestañas con flechas, capa con flechas, tabla enfocable). Movimiento reducido: sin animación, «Generación 200 de 200» y Mejor 1. Vista previa de `develop` (antes de este checkpoint): `/api/health` responde a través del *rewrite* contra el backend de producción.
+- Decisiones: D56–D59 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.16 (§3.2, §10.1, §10.2, §10.5, §11 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.16 y `DECISIONS.md` (D25–D59) al repositorio del backend; subir `02-tecnico.md` v1.16 al proyecto de Claude.
+- Pendiente de despliegue: tras fusionar a `develop`, revisar la vista previa (Node 24 en el build, `/api/run` de 4821, 1001 y 1007 por el *rewrite*); tras el PR `develop` → `main`, revisar producción y precargar las semillas de ejemplo.
+- Siguiente paso concreto: cerrar M4 con el PR `develop` → `main`. Después, este repositorio queda en espera hasta C6.1 (README final y material de presentación, sesión de Documentación).
+
+### 2026-12-06 · C4.3
+- Hecho: `lib/heat.ts` (rampa de calor en tonos de miel con interpolación, composición de la rejilla de 100 × 100 sobre la fina de 200 × 200 con urbana, agua y caminos encima), `lib/results.ts` (indicadores y filas de la ficha con la precisión de D53 y las etiquetas de D54), `playerReducer` en `lib/playback.ts` (vista «Gen. *g*» / Mejor 1–3 y capa; al terminar selecciona Mejor 1; reproducir, avanzar, retroceder o buscar vuelven a «Gen. *g*»); componentes `SolutionTabs` (pestañas WAI-ARIA con flechas, Inicio y Fin), interruptor «Zonas / Calor de pecoreo», `HeatLegend`, `ResultsPanel` con `ApiaryTable` (posición bajo el ID para caber sin desplazamiento) e IDs `A1…` en el mapa con halo. 101 pruebas (21 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde. En el navegador, con el backend de `main` en `uvicorn` local: durante la reproducción no hay pestañas; en pausa a mitad aparece «Gen. 86» seleccionada y el calor deshabilitado; al terminar se selecciona Mejor 1 con su ficha (5 apiarios, `A1` en 14.8, 15.0 km); flechas, Inicio y Fin entre pestañas; calor de la Mejor 1 de 4821 con 24.7 % de celdas por encima de la floración (coincide con 2 465/10 000 valores > 128); el calor se mantiene al cambiar a Mejor 3; «Reproducir» vuelve a «Gen. *g*» y zonas; semillas 4821 y 1001 a 390, 1100 y 1440 px sin desbordamiento de página (en móvil la tabla se desplaza dentro de su región).
+- Issue #1: atendidos la escala del mapa de calor (3), los IDs (4) y la precisión (5); con C4.2, los 7 puntos quedan cubiertos.
+- Decisiones: D50–D55 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.15 (§3.2, §10.1, §10.2, §10.3, §10.4 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.15 y `DECISIONS.md` (D25–D55) al repositorio del backend; subir `02-tecnico.md` v1.15 al proyecto de Claude.
+- Siguiente paso concreto: C4.4 (responsivo, accesibilidad y despliegue): revisión de contraste y teclado de toda la página, ajustes móviles, verificación contra el backend de producción en la vista previa de `develop`, y PR `develop` → `main` para cerrar M4.
+
+### 2026-12-06 · C4.2
+- Hecho: `getRun` en `lib/api.ts` (límite de 60 s en el cliente, tipo de error `timeout`, cancelación), `lib/playback.ts` (reductor de reproducción a 20 generaciones/s en 1× y mejor vigente por generación), `lib/chart.ts` (marcas legibles, escalas y trazos); componentes `EvolutionPanel` (espera con contador y «Cancelar», error con «Reintentar», valores de la generación actual, resumen con motivo de paro, evaluaciones y tiempo del motor), `EvolutionChart` (aptitud con eje según los datos y proporción de factibles, ancho medido con `ResizeObserver`), `PlaybackControls` (reproducir/pausar, ±1 generación, barra, 1×/2×/4×) y `ApiaryMarkers` (capa SVG); botón «Ejecutar algoritmo» en `ConfigPanel`; tres columnas desde 1280 px. *Fixture* `run-4821.json`. 80 pruebas (30 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde. En el navegador, con el backend de `main` en `uvicorn` local: corridas de 4821 (tope de 200 generaciones), 1001 (paciencia, 126) y 1007; reproducción automática a 60 cuadros/s (peor cuadro 16.8 ms); 4× avanza ≈80 generaciones/s; barra, retroceso y pausa; «Cancelar»; otro mapa durante la reproducción descarta la corrida; backend apagado con «Reintentar» que recupera; 390, 1100, 1280 y 1440 px sin desbordamiento.
+- Issue #1: eje Y según los datos (punto 1), nota de la curva del mejor (2), `elapsed_ms` como tiempo del motor (6), espera de `/run` (7) y aptitud con 4 decimales (parte del 5). Quedan la escala del mapa de calor (3), los IDs (4) y el resto de la precisión (5) para C4.3.
+- Decisiones: D41–D49 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.14 (§3.2, §10.1, §10.2 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.14 y `DECISIONS.md` (D25–D49) al repositorio del backend; subir `02-tecnico.md` v1.14 al proyecto de Claude.
+- Siguiente paso concreto: C4.3, con `SolutionTabs` (Mejor 1/2/3), `ResultsPanel` con indicadores y `ApiaryTable` (IDs `A1…`, precisión de D23), y la capa de calor (`scale_max` 2.0, escala divergente centrada en 128); se activan al terminar o pausar la reproducción (§10.1).
+
+### 2026-12-06 · C4.1
+- Hecho: `lib/types.ts` (contrato completo de §6, incluido `/run`, con las notas del issue #1), `lib/api.ts` (`getParameters`, `getMap`, `ApiError` por tipo: validación, servidor con código, red, respuesta inválida; cancelación con `AbortController`), `lib/decode.ts`, `lib/labels.ts` (§10.4 y mensajes de error), `lib/seed.ts`, `lib/raster.ts`, `lib/format.ts` (es-MX); componentes `Header`, `ConfigPanel` (semilla, «Generar mapa», «Aleatoria», 7 parámetros con ayuda visible), `MapCanvas` (canvas 200 × 200 pixelado + capa SVG en metros), `MapLegend` y `HexploreApp` (`useReducer`): al cargar, parámetros → semilla aleatoria → mapa (D33). *Fixtures* `parameters.json` y `map-4821.json` (D40). 50 pruebas (35 nuevas).
+- Verificado (Node 24.11.0, cada commit en un clon limpio con `npm ci`): `npm run lint`, `npx tsc --noEmit`, `npm test` y `npm run build` en verde. En el navegador, con el backend de `main` en `uvicorn` local: carga inicial con semilla aleatoria, semilla 4821 (poblados en la posición del contrato: `y` hacia el sur), semilla inválida («abc», 3 000 000 000) con mensaje y sin petición, «Aleatoria», backend apagado (aviso con «Reintentar» que recupera al volver el backend), móvil de 390 px sin desbordamiento y botones de 44 px; consola sin errores ni avisos de hidratación en `next build` y `next dev`.
+- Decisiones: D33–D40 (ver DECISIONS.md); `02-tecnico.md` pasa a v1.13 (§3.2, §8.2, §10.1, §10.2 y §13).
+- Pendientes de sincronización: copiar `02-tecnico.md` v1.13 y `DECISIONS.md` (D25–D40) al repositorio del backend; subir `02-tecnico.md` v1.13 al proyecto de Claude.
+- Notas: Vitest avisa que `vitest.config.ts` usa ESM en un paquete CommonJS (aviso de Vite, sin efecto); se puede resolver renombrándolo a `vitest.config.mts` en un checkpoint posterior. Con el backend apagado, el *rewrite* de Next responde 500 sin cuerpo del contrato, así que el aviso es el genérico de error del servidor.
+- Siguiente paso concreto: C4.2, con `/api/run` (indicador de carga de 8–12.5 s en producción), `EvolutionChart` (eje Y según los datos, D22; `best` puede bajar una vez, D20), `PlaybackControls`, `lib/playback.ts` y marcadores de apiarios en la capa SVG; *fixture* `run-4821.json`; reevaluar jsdom y Testing Library (D39).
 
 ### 2026-12-06 · C0.2
 - Hecho: proyecto Next.js 16.5.0 + React 19.3.1 desde la plantilla oficial (TypeScript 5.9.3, Tailwind 4.3.5, ESLint 10 con `eslint-config-next`), Node 24 (`.nvmrc` y `engines`); `rewrites` de `/api/*` a `BACKEND_URL` con `lib/backend-url.ts`; paleta de §10.3 (tokens de Tailwind en `app/globals.css` y `lib/palette.ts`); Inter y Space Grotesk locales con `next/font/local`; página provisional con el wordmark; Vitest con 15 pruebas (paleta y `BACKEND_URL`); `CLAUDE.md` (§13.2), `AGENTS.md` (D32), `README.md` y copia de `docs/`.

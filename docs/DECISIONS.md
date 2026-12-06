@@ -207,3 +207,192 @@ Copia idéntica en `docs/` de ambos repositorios. D1–D12 provienen de `02-tecn
 - Alternativas: agregarlo a `.gitignore`.
 - Impacto: `AGENTS.md`; `02-tecnico.md` §3.2 y §13 (v1.12).
 - Aprobada por: Moisés.
+
+## D33 · 2026-12-06 · Mapa inicial generado al cargar
+- Contexto: §10.1 pedía al cargar solo `/api/parameters` y una semilla aleatoria, con el mapa vacío hasta pulsar «Generar mapa».
+- Decisión: al cargar, además, se pide `/api/map` de la semilla sorteada. «Generar mapa» sirve para cualquier otra semilla.
+- Alternativas: seguir §10.1 al pie de la letra (mapa vacío al inicio).
+- Impacto: `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 (v1.13).
+- Aprobada por: Moisés.
+
+## D34 · 2026-12-06 · Semilla aleatoria en 0–999 999
+- Contexto: §10.1 no fijaba el rango de la semilla aleatoria; el dominio válido es `[0, 2^31 − 1]`.
+- Decisión: la semilla aleatoria se sortea en el cliente con `crypto.getRandomValues` en 0–999 999 (fácil de leer y dictar al presentar; sin diferencias de hidratación entre servidor y cliente). El campo acepta todo el dominio.
+- Alternativas: sortear en todo el dominio de 31 bits.
+- Impacto: `lib/seed.ts`; `02-tecnico.md` §10.1 (v1.13).
+- Aprobada por: Moisés.
+
+## D35 · 2026-12-06 · Dibujo del mapa
+- Contexto: §10.2 decía «canvas de zonas + capa SVG» sin resolución ni escalado.
+- Decisión: canvas de 200 × 200 px (un píxel por celda fina) escalado por CSS con `image-rendering: pixelated` y lado responsivo; encima, un SVG con `viewBox="0 0 20000 20000"` (metros del contrato) para los apiarios de C4.2. Sin marcadores de poblado: la mancha urbana ya los muestra.
+- Alternativas: canvas a resolución de pantalla con suavizado.
+- Impacto: `components/MapCanvas.tsx`, `lib/raster.ts`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D36 · 2026-12-06 · Leyenda del mapa (`MapLegend`)
+- Contexto: §10.2 no incluía una leyenda de zonas.
+- Decisión: componente `MapLegend` con muestra de color, etiqueta de §10.4 y porcentaje del mapa (`stats.proportions`).
+- Alternativas: leyenda dentro de `MapCanvas`.
+- Impacto: `components/MapLegend.tsx`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D37 · 2026-12-06 · Parámetros de solo lectura
+- Contexto: §10.2 pedía «parámetros de solo lectura» sin decir cuáles ni cómo.
+- Decisión: se muestran los 7 de `visible` con etiqueta, valor en formato es-MX y texto de ayuda visible (no *tooltip*, por accesibilidad); los `internal` no se muestran en C4.1.
+- Alternativas: sección plegable «Parámetros internos».
+- Impacto: `components/ConfigPanel.tsx`, `lib/labels.ts`, `lib/format.ts`; `02-tecnico.md` §10.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D38 · 2026-12-06 · Módulos adicionales de `lib/`
+- Contexto: §3.2 listaba los módulos de `lib/`; la validación de semillas, el *raster* de zonas y el formato de números no tenían lugar.
+- Decisión: `lib/seed.ts`, `lib/raster.ts` y `lib/format.ts`, como funciones puras probadas sin DOM.
+- Alternativas: esa lógica dentro de los componentes.
+- Impacto: `lib/`; `02-tecnico.md` §3.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D39 · 2026-12-06 · Componentes sin pruebas de DOM por ahora
+- Contexto: D31 dejó jsdom y Testing Library para cuando hubiera componentes.
+- Decisión: en C4.1 toda la lógica se prueba en `lib/` con Vitest en Node; los componentes se verifican en el navegador con capturas. Se reevalúa en C4.2–C4.3.
+- Alternativas: autorizar `jsdom` y `@testing-library/react`.
+- Impacto: ninguno en dependencias; `02-tecnico.md` §8.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D40 · 2026-12-06 · *Fixtures* generadas con el backend local
+- Contexto: §3.3 y la nota de traspaso proponían respuestas reales de la semilla 4821 como *fixtures*.
+- Decisión: `tests/fixtures/parameters.json` y `tests/fixtures/map-4821.json` se generan con `TestClient` del backend en `main` (`0b41c6b`, motor 1.0.0), sin red; el backend es determinista, así que coinciden con producción. `run-4821.json` se agrega en C4.2.
+- Alternativas: descargarlas de producción.
+- Impacto: `tests/fixtures/`; `02-tecnico.md` §8.2 (v1.13).
+- Aprobada por: Moisés.
+
+## D41 · 2026-12-06 · `/run` usa la semilla del mapa visible
+- Contexto: §10.1 no decía qué semilla se ejecuta si el campo cambió después de generar el mapa.
+- Decisión: «Ejecutar algoritmo» se activa cuando hay un mapa y corre la semilla de ese mapa. Generar otro mapa descarta la corrida anterior.
+- Alternativas: correr la semilla escrita en el campo.
+- Impacto: `components/HexploreApp.tsx`, `components/ConfigPanel.tsx`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D42 · 2026-12-06 · Espera de `/run`
+- Contexto: en producción, la primera corrida de cada semilla tarda 8–12.5 s (después queda en la caché del CDN); el backend corta a los 25 s.
+- Decisión: panel de espera con contador de segundos, el texto «La primera ejecución de cada semilla tarda de 5 a 15 s; después queda en caché» y botón «Cancelar». Límite en el cliente de 60 s con mensaje propio.
+- Alternativas: sin límite en el cliente.
+- Impacto: `lib/api.ts`, `components/EvolutionPanel.tsx`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D43 · 2026-12-06 · Velocidad de la reproducción
+- Contexto: §10.2 fijaba velocidades 1×/2×/4× sin decir cuánto es 1×.
+- Decisión: 1× = 20 generaciones/s (≈10 s para 201 entradas), 2× = 40, 4× = 80. La reproducción arranca sola al llegar la respuesta y se detiene al final; «Reproducir» desde el final vuelve a la generación 0.
+- Alternativas: 1× = 10 generaciones/s (≈20 s).
+- Impacto: `lib/playback.ts`; `02-tecnico.md` §10.1 (v1.14).
+- Aprobada por: Moisés.
+
+## D44 · 2026-12-06 · Apiarios durante la reproducción
+- Contexto: el historial solo trae los apiarios del mejor cuando cambia (`best_changes`).
+- Decisión: en la generación g se dibuja el mejor vigente (último `best_changes` con `generation ≤ g`). Marcador `#F2B544` con borde `#1F1D18` y área proporcional a las colmenas (radio de 150 a 300 m en el mapa), más un círculo punteado de radio `lambda_km` tomado de `/api/parameters`.
+- Alternativas: marcador de tamaño fijo; radio de 2 km escrito en el código.
+- Impacto: `lib/playback.ts`, `components/ApiaryMarkers.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D45 · 2026-12-06 · Gráficas de evolución
+- Contexto: la aptitud no está acotada a 1 (D22) y la curva del mejor puede bajar una vez (D20); issue moissdev/hexplore-frontend#1.
+- Decisión: dos gráficas SVG con el mismo eje X. Aptitud: mejor (acento, sólida), promedio (texto principal) y peor (texto secundario, discontinua), con eje Y de `min(worst)` a `max(best)` redondeado a marcas legibles. Proporción de factibles: 0–100 %, más baja. Ejes fijos para toda la corrida; las curvas avanzan hasta la generación actual, con una línea vertical que la marca. Nota visible sobre la posible bajada del mejor.
+- Alternativas: una sola gráfica; curvas completas desde el inicio con solo el marcador.
+- Impacto: `lib/chart.ts`, `components/EvolutionChart.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D46 · 2026-12-06 · Tres columnas en pantallas anchas
+- Contexto: con la evolución bajo el mapa, mapa y gráficas no caben a la vez en pantalla durante la reproducción.
+- Decisión: contenedor `max-w-7xl`; desde 1280 px, tres columnas: configuración (18 rem), mapa y evolución (24 rem). Por debajo de 1280 px, la evolución va bajo el mapa.
+- Alternativas: evolución siempre bajo el mapa.
+- Impacto: `components/HexploreApp.tsx`, `components/Header.tsx`; `02-tecnico.md` §10.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D47 · 2026-12-06 · `lib/playback.ts` y `lib/chart.ts`
+- Contexto: D38 dejó la lógica en funciones puras de `lib/`.
+- Decisión: `playback.ts` (reductor de reproducción y mejor vigente por generación) y `chart.ts` (escalas, marcas y trazos SVG).
+- Alternativas: lógica dentro de los componentes.
+- Impacto: `lib/`; `02-tecnico.md` §3.2 (v1.14).
+- Aprobada por: Moisés.
+
+## D48 · 2026-12-06 · *Fixture* `run-4821.json`
+- Contexto: D40 dejó `/run` para C4.2.
+- Decisión: `tests/fixtures/run-4821.json` (70 KB) generado con `TestClient` del backend en `main` (`0b41c6b`, motor 1.0.0).
+- Alternativas: ninguna relevante.
+- Impacto: `tests/fixtures/`.
+- Aprobada por: Moisés.
+
+## D49 · 2026-12-06 · jsdom sigue diferido
+- Contexto: D39 pidió reevaluar las pruebas de DOM en C4.2–C4.3.
+- Decisión: sin `jsdom` ni Testing Library en C4.2; la lógica nueva vive en `lib/` y se prueba en Node; los componentes se verifican en el navegador.
+- Alternativas: autorizar `jsdom` y `@testing-library/react`.
+- Impacto: ninguno en dependencias.
+- Aprobada por: Moisés.
+
+## D50 · 2026-12-06 · Pestañas de la solución mostrada
+- Contexto: §10.1 pedía pestañas *Mejor 1/2/3* al terminar o pausar la reproducción; al pausar a mitad, el mapa saltaría a la solución final y se perdería la generación que se explica.
+- Decisión: pestañas «Gen. *g*» (mejor vigente de la generación actual) + *Mejor 1/2/3*, visibles cuando la reproducción está en pausa o terminada. Al terminar se selecciona *Mejor 1*; al pausar a mitad sigue «Gen. *g*»; «Reproducir» vuelve a «Gen. *g*».
+- Alternativas: solo *Mejor 1/2/3*.
+- Impacto: `components/SolutionTabs.tsx`, `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 y §10.2 (v1.15).
+- Aprobada por: Moisés.
+
+## D51 · 2026-12-06 · Capa de calor de pecoreo
+- Contexto: §10.3 no definía colores para el mapa de calor; `scale_max` = 2.0 y 128 ≈ intensidad 1 (D23, issue moissdev/hexplore-frontend#1).
+- Decisión: interruptor «Zonas / Calor de pecoreo», activo solo con *Mejor 1/2/3*. Rampa en tonos de miel con interpolación lineal: 0 `#F7F5EF` (sin demanda), 128 `#F2B544` (demanda = floración), 192 `#B45309`, 255 `#5C2604` (≥ 2, saturada). La rejilla de 100 × 100 se dibuja sobre la fina de 200 × 200 (2 × 2 celdas finas por celda) y las celdas finas de zona urbana, agua y camino conservan su color de zona. Leyenda con barra de degradado.
+- Alternativas: escala divergente azul–rojo (el azul se confunde con el agua).
+- Impacto: `lib/heat.ts`, `components/MapCanvas.tsx`, `components/HeatLegend.tsx`; `02-tecnico.md` §10.3 (v1.15).
+- Aprobada por: Moisés.
+
+## D52 · 2026-12-06 · Ubicación de `ResultsPanel`
+- Contexto: §10.2 no ubicaba el panel de resultados en la distribución de tres columnas (D46).
+- Decisión: bajo el mapa, en la columna central; en móvil, configuración → mapa → evolución → resultados.
+- Alternativas: dentro del panel de evolución.
+- Impacto: `components/HexploreApp.tsx`, `components/ResultsPanel.tsx`; `02-tecnico.md` §10.2 (v1.15).
+- Aprobada por: Moisés.
+
+## D53 · 2026-12-06 · Precisión al mostrar
+- Contexto: D23 fija la precisión del API; la interfaz no tenía regla propia.
+- Decisión: aptitud y violación con 4 decimales; MXN sin decimales; kg con 1 decimal; fracciones como porcentaje con 1 decimal; distancias y posición en km con 1 decimal.
+- Alternativas: mostrar la precisión exacta del API.
+- Impacto: `lib/results.ts`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
+
+## D54 · 2026-12-06 · Etiquetas de indicadores y de la tabla
+- Contexto: §10.4 no incluía las etiquetas de los indicadores ni de la ficha por apiario.
+- Decisión: tabla de etiquetas y textos de ayuda en `02-tecnico.md` §10.4 (Aptitud, Factible, Beneficio neto, Miel total, Apiarios activos, Colmenas, Exposición, Distancia de acceso, Competencia, Sobrecarga con su límite `s_max`) y columnas de `ApiaryTable` (Apiario, Posición, Colmenas, Miel, Exposición, Distancia a camino, Miel compartida).
+- Alternativas: otras redacciones.
+- Impacto: `lib/labels.ts`, `lib/results.ts`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
+
+## D55 · 2026-12-06 · IDs de apiario en el mapa
+- Contexto: la tabla identifica los apiarios por ID (D23), pero el mapa no.
+- Decisión: los marcadores de la solución elegida muestran su ID con un halo claro; la tabla sigue el orden de IDs del backend.
+- Alternativas: sin IDs en el mapa.
+- Impacto: `components/ApiaryMarkers.tsx`; `02-tecnico.md` §10.4 (v1.15).
+- Aprobada por: Moisés.
+
+## D56 · 2026-12-06 · Movimiento reducido
+- Contexto: la auditoría de C4.4 mostró que la reproducción arranca sola aunque el sistema pida reducir el movimiento.
+- Decisión: con `prefers-reduced-motion: reduce`, la corrida no se reproduce sola; llega a la última generación con *Mejor 1* seleccionada. «Reproducir» sigue disponible.
+- Alternativas: llegar en pausa en la generación 0.
+- Impacto: `lib/playback.ts`, `components/HexploreApp.tsx`; `02-tecnico.md` §10.1 y §10.5 (v1.16).
+- Aprobada por: Moisés.
+
+## D57 · 2026-12-06 · Semillas de demostración
+- Contexto: §11 pide precargar las semillas de demostración antes de presentar, sin decir cuáles.
+- Decisión: 4821, 1001 y 1007 (dos llegan al tope de 200 generaciones y 1001 se detiene por paciencia). Botones «Semillas de ejemplo» en `ConfigPanel` y comandos de precarga en el README.
+- Alternativas: solo los comandos del README.
+- Impacto: `components/ConfigPanel.tsx`, `lib/seed.ts`, `README.md`; `02-tecnico.md` §10.2 y §11 (v1.16).
+- Aprobada por: Moisés.
+
+## D58 · 2026-12-06 · Ícono de la pestaña
+- Contexto: la app no tenía ícono y el navegador recibía 404 al pedir `/favicon.ico`.
+- Decisión: `app/icon.svg` propio: hexágono `#F2B544` con borde `#8A3F06`.
+- Alternativas: sin ícono.
+- Impacto: `app/icon.svg`; `02-tecnico.md` §3.2 (v1.16).
+- Aprobada por: Moisés.
+
+## D59 · 2026-12-06 · `vitest.config.mts`
+- Contexto: Vite avisa que `vitest.config.ts` usa ESM en un paquete CommonJS.
+- Decisión: renombrar el archivo a `vitest.config.mts`, sin cambiar su contenido.
+- Alternativas: dejar el aviso.
+- Impacto: `vitest.config.mts`; `02-tecnico.md` §3.2 (v1.16).
+- Aprobada por: Moisés.
